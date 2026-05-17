@@ -1,0 +1,1901 @@
+<!doctype html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shadow Lab</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+  <style>
+    :root {
+      color-scheme: dark;
+      --app-bg: #0d1117;
+      --app-surface: rgba(22, 27, 34, 0.88);
+      --app-border: rgba(255, 255, 255, 0.12);
+      --app-muted: #9aa4b2;
+      --app-accent: #ffc857;
+      --app-accent-2: #64d2ff;
+    }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 15% 5%, rgba(100, 210, 255, 0.14), transparent 28rem),
+        radial-gradient(circle at 85% 18%, rgba(255, 200, 87, 0.12), transparent 26rem),
+        linear-gradient(180deg, #090d14 0%, var(--app-bg) 100%);
+    }
+
+    code, pre, .font-monospace { font-variant-ligatures: none; }
+    .text-app-muted { color: var(--app-muted); }
+    .text-app-accent { color: var(--app-accent); }
+    .navbar-blur { backdrop-filter: blur(18px); background: rgba(13, 17, 23, 0.82); }
+
+    .hero-panel,
+    .glass-card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.075), rgba(255,255,255,0.035));
+      border: 1px solid var(--app-border);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.34);
+      border-radius: 1.5rem;
+      overflow: hidden;
+    }
+
+    .soft-pill {
+      color: #dbe6f2;
+      background: rgba(255, 255, 255, 0.075);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      border-radius: 999px;
+      padding: 0.45rem 0.75rem;
+    }
+
+    .control-grid,
+    .model-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    @media (max-width: 768px) {
+      .control-grid,
+      .model-grid { grid-template-columns: 1fr; }
+    }
+
+    .form-control,
+    .form-select,
+    .form-range { border-color: rgba(255,255,255,0.14); }
+
+    .form-control,
+    .form-select { background-color: rgba(255,255,255,0.055); }
+
+    .mini-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      font-size: 0.82rem;
+      color: var(--app-muted);
+      margin-bottom: 0.35rem;
+    }
+
+    .metric-card {
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid rgba(255, 255, 255, 0.105);
+      border-radius: 1rem;
+      padding: 1rem;
+    }
+
+    .preview-stage {
+      min-height: 28rem;
+      border-radius: 1.35rem;
+      border: 1px solid rgba(255,255,255,0.14);
+      display: grid;
+      place-items: center;
+      padding: 2rem;
+      overflow: hidden;
+      position: relative;
+      transition: background 140ms linear;
+      isolation: isolate;
+    }
+
+    .preview-stage::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -2;
+      opacity: 0.42;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.06) 1px, transparent 1px);
+      background-size: 24px 24px;
+      mask-image: radial-gradient(circle at center, black, transparent 78%);
+    }
+
+    .preview-text {
+      text-align: center;
+      line-height: 0.95;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+      position: relative;
+      display: inline-block;
+      isolation: isolate;
+      user-select: none;
+      transition: color 140ms linear, text-shadow 140ms linear, font-size 140ms linear;
+    }
+
+    .preview-text::before,
+    .preview-text::after { pointer-events: none; }
+
+    .preview-text.effect-perspective-cast::before {
+      content: attr(data-text);
+      position: absolute;
+      inset: 0;
+      color: var(--cast-color, rgba(0,0,0,0.72));
+      text-shadow: none;
+      opacity: var(--cast-opacity, 0.72);
+      transform-origin: 50% 100%;
+      transform: perspective(var(--cast-perspective, 240px)) rotateX(var(--cast-tilt, 42deg)) scale(var(--cast-scale, 0.84)) translateY(var(--cast-shift, 0.14em));
+      z-index: -1;
+      filter: blur(var(--cast-blur, 0.5px));
+    }
+
+    .preview-text.effect-halftone-fill::after {
+      content: attr(data-text);
+      position: absolute;
+      inset: 0;
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+      background-color: var(--halftone-color, #db2777);
+      background-image: radial-gradient(circle, rgba(255,255,255,0.86) 0 var(--halftone-dot, 1px), transparent calc(var(--halftone-dot, 1px) + 0.15px));
+      background-size: var(--halftone-pitch, 6px) var(--halftone-pitch, 6px);
+      -webkit-background-clip: text;
+      background-clip: text;
+      transform: translate(var(--halftone-x, 0.085em), var(--halftone-y, 0.085em));
+      opacity: var(--halftone-opacity, 0.94);
+      z-index: -1;
+    }
+
+    .preview-text.effect-spectral-tube {
+      filter: saturate(var(--plasma-saturation, 0.65));
+      will-change: filter, color;
+      animation: shadow-lab-plasma-flicker steps(100) var(--plasma-interval, 1s) infinite alternate;
+    }
+
+    .preview-text.effect-thermal-plume {
+      animation: shadow-lab-thermal-plume var(--thermal-interval, 0.82s) ease-in-out infinite alternate;
+    }
+
+    .preview-text.effect-paper-flexion { letter-spacing: var(--paper-letter-spacing, -0.05em); }
+
+    .vector-compass {
+      width: 8rem;
+      height: 8rem;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.15);
+      background:
+        radial-gradient(circle, rgba(255,255,255,0.07) 0 3px, transparent 4px),
+        conic-gradient(from -90deg, rgba(255,200,87,0.18), rgba(100,210,255,0.15), rgba(255,255,255,0.06), rgba(255,200,87,0.18));
+      position: relative;
+      flex: 0 0 auto;
+    }
+
+    .vector-needle {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 44%;
+      height: 2px;
+      transform-origin: left center;
+      background: var(--app-accent);
+      box-shadow: 0 0 12px rgba(255, 200, 87, 0.65);
+    }
+
+    .vector-needle::after {
+      content: "";
+      position: absolute;
+      right: -4px;
+      top: -4px;
+      border-left: 8px solid var(--app-accent);
+      border-top: 5px solid transparent;
+      border-bottom: 5px solid transparent;
+    }
+
+    .codebox {
+      min-height: 20rem;
+      white-space: pre-wrap;
+      color: #d8e2ef;
+      background: #080b10;
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 1rem;
+      padding: 1rem;
+    }
+
+    .preset-button.active {
+      border-color: var(--app-accent) !important;
+      box-shadow: 0 0 0 0.18rem rgba(255, 200, 87, 0.12);
+    }
+
+    .lock-button {
+      width: 2.8rem;
+      border-color: rgba(255,255,255,0.18);
+    }
+
+    .lock-button.locked {
+      color: #111827;
+      background: var(--app-accent);
+      border-color: var(--app-accent);
+      box-shadow: 0 0 0 0.18rem rgba(255, 200, 87, 0.12);
+    }
+
+    .parameter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.055);
+      border-radius: 999px;
+      padding: 0.32rem 0.55rem;
+      font-size: 0.78rem;
+      color: #dbe6f2;
+    }
+
+    @keyframes shadow-lab-plasma-flicker {
+      50% {
+        color: var(--plasma-flash-color, #ffffff);
+        filter: saturate(var(--plasma-flash-saturation, 2.0)) hue-rotate(var(--plasma-hue-drift, 20deg));
+      }
+    }
+
+    @keyframes shadow-lab-thermal-plume {
+      0% {
+        text-shadow:
+          0 0 20px #fefcc9,
+          10px -10px 30px #feec85,
+          -20px -20px 40px #ffae34,
+          20px -40px 50px #ec760c,
+          -20px -60px 60px #cd4606,
+          0 -80px 70px #973716,
+          10px -90px 80px #451b0e;
+      }
+      100% {
+        text-shadow:
+          0 0 20px #fefcc9,
+          10px -10px 30px #fefcc9,
+          -20px -20px 40px #feec85,
+          22px -42px 60px #ffae34,
+          -22px -58px 50px #ec760c,
+          0 -82px 80px #cd4606,
+          10px -90px 80px #973716;
+      }
+    }
+  </style>
+</head>
+<body>
+  <application-context>
+    <app-shell>
+      <app-navbar brand="Shadow Lab" icon="bi-bounding-box-circles">
+        <nav-link text="Editor" to="#editor"></nav-link>
+        <nav-link text="Preview" to="#preview"></nav-link>
+        <nav-link text="Audit" to="#audit"></nav-link>
+        <nav-link text="CSS" to="#css-output"></nav-link>
+      </app-navbar>
+
+      <app-container>
+        <hero-section
+          eyebrow="Scientific CSS text-shadow builder"
+          title="Shadow Lab models text shadows as optical systems."
+          text="Pick text color, background color, material thickness, light vector, depth, diffusion, and a named physical model. Each model exposes only the parameters that make that illusion strong.">
+        </hero-section>
+
+        <app-grid columns="2">
+          <ui-card id="editor" title="Optics Editor" subtitle="Only controls used by the selected model stay visible." icon="bi-sliders2-vertical">
+            <shadow-controls></shadow-controls>
+          </ui-card>
+
+          <ui-card id="preview" title="Live Preview" subtitle="Rendered with CSS text-shadow, pseudo-elements, and optional animation." icon="bi-eye">
+            <shadow-preview></shadow-preview>
+          </ui-card>
+        </app-grid>
+
+        <app-grid columns="2">
+          <ui-card title="Scientific Model" subtitle="Computed lighting, contrast, chroma, and shadow sample metrics." icon="bi-diagram-3">
+            <shadow-science></shadow-science>
+          </ui-card>
+
+          <ui-card id="audit" title="Model Strength Audit" subtitle="Checks whether the selected model exposes its real parameters." icon="bi-clipboard2-check">
+            <model-audit></model-audit>
+          </ui-card>
+        </app-grid>
+
+        <ui-card id="css-output" title="Generated CSS" subtitle="Copy a complete class, including pseudo-element and keyframe rules when required." icon="bi-code-slash">
+          <css-output></css-output>
+        </ui-card>
+
+        <ui-card title="Preset Laboratory" subtitle="Professional shadow recipes with optical/scientific names." icon="bi-stars">
+          <preset-panel></preset-panel>
+        </ui-card>
+
+      </app-container>
+
+      <app-footer text="Shadow Lab is XML-like at the shell, reactive in state, and scientific in the shadow model: readable structure outside, Bootstrap implementation inside, pure optics in the domain layer."></app-footer>
+    </app-shell>
+  </application-context>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+  <script type="module">
+    /* -------------------------------------------------------------------------
+       Tiny reactive layer
+       ------------------------------------------------------------------------- */
+    const hasValue = value => value !== null && value !== undefined;
+
+    function disposeOne(item) {
+      if (!item) return;
+      if (typeof item === "function") return item();
+      if (typeof item.dispose === "function") return item.dispose();
+      if (typeof item[Symbol.dispose] === "function") return item[Symbol.dispose]();
+    }
+
+    class Scope {
+      #items = [];
+      #disposed = false;
+
+      collect(...items) {
+        const flat = items.flat(Infinity).filter(Boolean);
+        if (this.#disposed) {
+          for (let i = flat.length - 1; i >= 0; i--) disposeOne(flat[i]);
+          return this;
+        }
+        this.#items.push(...flat);
+        return this;
+      }
+
+      defer(fn) { return this.collect(fn); }
+
+      timeout(fn, ms) {
+        const id = setTimeout(fn, ms);
+        this.collect(() => clearTimeout(id));
+        return id;
+      }
+
+      dispose() {
+        if (this.#disposed) return;
+        this.#disposed = true;
+        const items = this.#items.splice(0);
+        for (let i = items.length - 1; i >= 0; i--) disposeOne(items[i]);
+      }
+    }
+
+    class Signal {
+      #value;
+      #subscribers = new Set();
+      #equals;
+
+      constructor(value, options = {}) {
+        this.#equals = options.equals ?? Object.is;
+        this.#value = value;
+      }
+
+      get value() { return this.#value; }
+      set value(next) { this.set(next); }
+
+      set(next, options = {}) {
+        const equals = options.force ? () => false : this.#equals;
+        if (equals(next, this.#value)) return false;
+        const previous = this.#value;
+        this.#value = next;
+        for (const fn of [...this.#subscribers]) fn(this.#value, previous);
+        return true;
+      }
+
+      subscribe(fn, options = {}) {
+        this.#subscribers.add(fn);
+        if (options.immediate !== false) fn(this.#value, undefined);
+        return () => this.#subscribers.delete(fn);
+      }
+    }
+
+    class Concern extends Scope {
+      #signals = new Map();
+
+      signal(name, value, options) {
+        if (value instanceof Signal) {
+          this.#signals.set(name, value);
+          return value;
+        }
+        let signal = this.#signals.get(name);
+        if (!signal) {
+          signal = new Signal(value, options);
+          this.#signals.set(name, signal);
+          return signal;
+        }
+        if (arguments.length > 1) signal.value = value;
+        return signal;
+      }
+
+      resolve(source) { return source instanceof Signal ? source : this.signal(source); }
+      value(source) { return this.resolve(source).value; }
+
+      subscribe(source, fn, options) {
+        const unsubscribe = this.resolve(source).subscribe(fn, options);
+        this.collect(unsubscribe);
+        return unsubscribe;
+      }
+
+      effect(sources, fn, options = {}) {
+        const input = (Array.isArray(sources) ? sources : [sources]).map(source => this.resolve(source));
+        let cleanup = null;
+        let wiring = true;
+
+        const run = () => {
+          if (wiring) return;
+          const values = input.map(signal => signal.value);
+          if (!options.allowPartial && !values.every(hasValue)) return;
+          disposeOne(cleanup);
+          cleanup = fn(...values);
+        };
+
+        for (const signal of input) this.collect(signal.subscribe(run, { immediate: false }));
+        this.collect(() => disposeOne(cleanup));
+        wiring = false;
+        run();
+        return this;
+      }
+
+      attributes(element, names = element.constructor.observedAttributes ?? []) {
+        for (const name of names) this.signal(name);
+        return this;
+      }
+
+      hydrateAttributes(element, names = element.constructor.observedAttributes ?? []) {
+        for (const name of names) {
+          if (element.hasAttribute(name)) this.attribute(name, element.getAttribute(name));
+        }
+        return this;
+      }
+
+      attribute(name, value) {
+        if (hasValue(value)) this.signal(name).value = value;
+        return this.signal(name);
+      }
+
+      on(target, eventName, handler, options) {
+        target.addEventListener(eventName, handler, options);
+        this.collect(() => target.removeEventListener(eventName, handler, options));
+        return this;
+      }
+
+      delegate(root, eventName, selector, handler, options) {
+        return this.on(root, eventName, event => {
+          const match = event.target.closest?.(selector);
+          if (match && root.contains(match)) handler(event, match);
+        }, options);
+      }
+
+      bindText(source, node, fallback = "") {
+        this.subscribe(source, value => {
+          const next = hasValue(value) ? String(value) : fallback;
+          if (node.textContent !== next) node.textContent = next;
+        });
+        return this;
+      }
+
+      bindAttribute(source, element, attributeName, fn = value => value) {
+        this.subscribe(source, value => {
+          const next = fn(value);
+          if (next === false || next === null || next === undefined) element.removeAttribute(attributeName);
+          else element.setAttribute(attributeName, next === true ? "" : String(next));
+        });
+        return this;
+      }
+    }
+
+    class ReactiveHTMLElement extends HTMLElement {
+      #mounted = false;
+
+      constructor() {
+        super();
+        this.concern = new Concern();
+        this.concern.attributes(this);
+      }
+
+      connectedCallback() {
+        if (this.#mounted) return;
+        this.#mounted = true;
+        this.concern.hydrateAttributes(this);
+        this.mount?.();
+      }
+
+      disconnectedCallback() {
+        this.unmount?.();
+        this.concern.dispose();
+      }
+
+      attributeChangedCallback(name, oldValue, newValue) {
+        if (Object.is(oldValue, newValue)) return;
+        this.concern.attribute(name, newValue);
+      }
+
+      signal(name, value, options) { return this.concern.signal(name, value, options); }
+      subscribe(source, fn, options) { return this.concern.subscribe(source, fn, options); }
+      effect(sources, fn, options) { return this.concern.effect(sources, fn, options); }
+      $(selector) { return this.querySelector(selector); }
+      $$(selector) { return [...this.querySelectorAll(selector)]; }
+      html(content) { this.innerHTML = content; return this; }
+
+      on(target, eventName, handler, options) {
+        if (typeof target === "string") return this.concern.on(this, target, eventName, handler);
+        return this.concern.on(target, eventName, handler, options);
+      }
+
+      delegate(eventName, selector, handler, options) {
+        return this.concern.delegate(this, eventName, selector, handler, options);
+      }
+    }
+
+    /* -------------------------------------------------------------------------
+       Shadow domain model
+       ------------------------------------------------------------------------- */
+    const CONTROL_TYPES = Object.freeze({ RANGE: "range", COLOR: "color" });
+
+    const setting = (key, label, min, max, step, unit = "", description = "") => ({ type: CONTROL_TYPES.RANGE, key, label, min, max, step, unit, description });
+    const colorSetting = (key, label, description = "") => ({ type: CONTROL_TYPES.COLOR, key, label, description });
+
+    const EFFECTS = [
+      {
+        id: "bevel",
+        label: "Bilateral Bevel Relief",
+        family: "Surface normal model",
+        description: "A near-side highlight and far-side lowlight make a glyph read as raised material.",
+        mechanism: "signed edge lighting",
+        captures: ["edge width", "highlight strength", "cast contact"],
+        defaults: { edgeWidth: 2.2, highlightGain: 78, castOpacity: 54 },
+        settings: [setting("edgeWidth", "Edge width", 0.5, 8, 0.1, "px"), setting("highlightGain", "Highlight gain", 0, 100, 1, "%"), setting("castOpacity", "Cast opacity", 0, 100, 1, "%")]
+      },
+      {
+        id: "ridge",
+        label: "Double Ridge Interference",
+        family: "Alternating edge bands",
+        description: "Alternating highlight and lowlight bands simulate a chiseled ridge or milled edge.",
+        mechanism: "phase-inverted edge normals",
+        captures: ["band count", "band spacing", "phase contrast"],
+        defaults: { ridgeCount: 7, ridgeSpacing: 1.05, phaseContrast: 58 },
+        settings: [setting("ridgeCount", "Ridge bands", 2, 14, 1, ""), setting("ridgeSpacing", "Band spacing", 0.5, 3, 0.05, "px"), setting("phaseContrast", "Phase contrast", 0, 100, 1, "%")]
+      },
+      {
+        id: "extrude",
+        label: "Sampled Vector Extrusion",
+        family: "3D projection stack",
+        description: "Many samples march away from the light vector, creating a readable sidewall.",
+        mechanism: "parallel projection",
+        captures: ["sample count", "sidewall taper", "terminal occlusion"],
+        defaults: { taper: 55, terminalOcclusion: 36, sideBlur: 22 },
+        settings: [setting("taper", "Sidewall taper", 0, 100, 1, "%"), setting("terminalOcclusion", "Terminal occlusion", 0, 100, 1, "%"), setting("sideBlur", "Side blur", 0, 100, 1, "%")]
+      },
+      {
+        id: "emboss",
+        label: "Raised Emboss Field",
+        family: "Stamped material model",
+        description: "Symmetric micro-shadows describe a raised stamped surface.",
+        mechanism: "opposed micro normals",
+        captures: ["micro-edge width", "field lift", "relief opacity"],
+        defaults: { edgeWidth: 2.4, fieldLift: 45, reliefOpacity: 78 },
+        settings: [setting("edgeWidth", "Micro-edge width", 0.5, 8, 0.1, "px"), setting("fieldLift", "Field lift", 0, 100, 1, "%"), setting("reliefOpacity", "Relief opacity", 0, 100, 1, "%")]
+      },
+      {
+        id: "letterpress",
+        label: "Inset Letterpress Inversion",
+        family: "Depressed material model",
+        description: "The bevel cues are reversed so the glyph reads as sunken into the surface.",
+        mechanism: "inverted normals",
+        captures: ["inset edge", "inner darkness", "paper bounce"],
+        defaults: { insetEdge: 1.8, innerDarkness: 88, paperBounce: 62 },
+        settings: [setting("insetEdge", "Inset edge", 0.5, 6, 0.1, "px"), setting("innerDarkness", "Inner darkness", 0, 100, 1, "%"), setting("paperBounce", "Paper bounce", 0, 100, 1, "%")]
+      },
+      {
+        id: "float",
+        label: "Diffuse Elevation Shadow",
+        family: "Area-light contact shadow",
+        description: "Two blurred shadows make the text hover above the page rather than carve into it.",
+        mechanism: "soft occlusion falloff",
+        captures: ["elevation", "contact spread", "ambient spread"],
+        defaults: { elevation: 65, contactSpread: 85, ambientSpread: 215 },
+        settings: [setting("elevation", "Elevation", 0, 100, 1, "%"), setting("contactSpread", "Contact spread", 20, 180, 1, "%"), setting("ambientSpread", "Ambient spread", 80, 320, 1, "%")]
+      },
+      {
+        id: "neon",
+        label: "Volumetric Glow Field",
+        family: "Emission halo",
+        description: "Concentric blur radii emulate a luminous volume surrounding the glyph.",
+        mechanism: "radial emission diffusion",
+        captures: ["core radius", "halo radius", "band count", "white core"],
+        defaults: { coreRadius: 1.2, haloRadius: 7.2, bandCount: 5, whiteCore: 52 },
+        settings: [setting("coreRadius", "Core radius", 0, 5, 0.1, "px"), setting("haloRadius", "Halo radius", 1, 24, 0.1, "px"), setting("bandCount", "Glow bands", 2, 9, 1, ""), setting("whiteCore", "White core", 0, 100, 1, "%")]
+      },
+      {
+        id: "orthographic-terrace",
+        label: "Lambertian Terrace Extrusion",
+        family: "Stacked material sidewall",
+        description: "Hard downward layers describe a vertical sidewall and soft layers separate it from the background.",
+        mechanism: "orthographic sidewall samples",
+        captures: ["terrace steps", "drop spacing", "ambient falloff"],
+        defaults: { terraceSteps: 6, dropSpacing: 1, ambientFalloff: 82 },
+        settings: [setting("terraceSteps", "Terrace steps", 2, 12, 1, ""), setting("dropSpacing", "Drop spacing", 0.5, 4, 0.1, "px"), setting("ambientFalloff", "Ambient falloff", 0, 100, 1, "%")]
+      },
+      {
+        id: "oblique-relief",
+        label: "Oblique Offset Relief",
+        family: "Graphic slab projection",
+        description: "A background-colored cut plane and a far dark plane produce a bold editorial slab.",
+        mechanism: "two-plane offset",
+        captures: ["near plane", "far plane", "far darkness"],
+        defaults: { nearX: -4, nearY: 3, farX: -14, farY: 7, farDarkness: 82 },
+        settings: [setting("nearX", "Near plane X", -24, 24, 1, "px"), setting("nearY", "Near plane Y", -24, 24, 1, "px"), setting("farX", "Far plane X", -36, 36, 1, "px"), setting("farY", "Far plane Y", -36, 36, 1, "px"), setting("farDarkness", "Far darkness", 0, 100, 1, "%")]
+      },
+      {
+        id: "interleaved-stair",
+        label: "Interleaved Orthographic Stair",
+        family: "Stepped contour model",
+        description: "Alternating x/y offsets generate a crisp machined stair edge without blur.",
+        mechanism: "interleaved contour samples",
+        captures: ["step count", "step spacing", "phase brightness"],
+        defaults: { stairSteps: 8, stairSpacing: 1, phaseBrightness: 95 },
+        settings: [setting("stairSteps", "Step count", 2, 16, 1, ""), setting("stairSpacing", "Step spacing", 0.5, 3, 0.1, "px"), setting("phaseBrightness", "Phase brightness", 0, 100, 1, "%")]
+      },
+      {
+        id: "chromatic-registration",
+        label: "Chromatic Registration Stair",
+        family: "Print misregistration",
+        description: "Two cyan side phases mimic ink plates that are intentionally offset.",
+        mechanism: "colored phase offsets",
+        captures: ["ink A", "ink B", "step count", "misregistration"],
+        defaults: { stairSteps: 8, phaseOffset: 1, inkSpread: 96, inkA: "#378ab4", inkB: "#5dabcd" },
+        settings: [setting("stairSteps", "Print steps", 2, 16, 1, ""), setting("phaseOffset", "Plate offset", 0.5, 4, 0.1, "px"), setting("inkSpread", "Ink opacity", 0, 100, 1, "%"), colorSetting("inkA", "Ink A"), colorSetting("inkB", "Ink B")]
+      },
+      {
+        id: "specular-rake",
+        label: "Specular Rake Stack",
+        family: "Gloss edge highlight",
+        description: "Paired micro-glints rake across the edge like polished enamel.",
+        mechanism: "anisotropic edge glints",
+        captures: ["glint count", "glint spacing", "glint blur"],
+        defaults: { glintCount: 8, glintSpacing: 1, glintBlur: 1 },
+        settings: [setting("glintCount", "Glint count", 2, 16, 1, ""), setting("glintSpacing", "Glint spacing", 0.5, 4, 0.1, "px"), setting("glintBlur", "Glint blur", 0, 4, 0.1, "px")]
+      },
+      {
+        id: "atmospheric-ramp",
+        label: "Atmospheric Depth Ramp",
+        family: "Distance-color decay",
+        description: "A long diagonal layer stack darkens with distance and ends in ambient occlusion.",
+        mechanism: "depth attenuation",
+        captures: ["ramp length", "darkness curve", "terminal blur"],
+        defaults: { rampLength: 22, darkness: 86, terminalBlur: 20 },
+        settings: [setting("rampLength", "Ramp length", 4, 48, 1, "px"), setting("darkness", "Darkness curve", 0, 100, 1, "%"), setting("terminalBlur", "Terminal blur", 0, 60, 1, "px")]
+      },
+      {
+        id: "thermal-plume",
+        label: "Thermal Plume Emission",
+        family: "Animated combustion glow",
+        description: "Hot colors climb upward with increasing blur to approximate glowing gas turbulence.",
+        mechanism: "thermal emission bands",
+        captures: ["plume height", "turbulence", "burn cadence"],
+        defaults: { plumeHeight: 90, turbulence: 22, burnInterval: 0.82 },
+        settings: [setting("plumeHeight", "Plume height", 20, 140, 1, "px"), setting("turbulence", "Turbulence", 0, 50, 1, "px"), setting("burnInterval", "Burn interval", 0.25, 3, 0.01, "s")]
+      },
+      {
+        id: "perspective-cast",
+        label: "Planar Perspective Cast",
+        family: "Projected ground-plane shadow",
+        description: "A pseudo-element projects the word onto a receding ground plane.",
+        mechanism: "perspective transform",
+        captures: ["tilt", "scale", "opacity", "blur", "perspective"],
+        defaults: { tilt: 42, castScale: 0.84, castOpacity: 72, castBlur: 0.5, perspective: 240 },
+        settings: [setting("tilt", "Ground tilt", 5, 75, 1, "°"), setting("castScale", "Cast scale", 0.45, 1.2, 0.01, "×"), setting("castOpacity", "Cast opacity", 0, 100, 1, "%"), setting("castBlur", "Cast blur", 0, 12, 0.1, "px"), setting("perspective", "Perspective", 80, 600, 1, "px")]
+      },
+      {
+        id: "stroke-drop",
+        label: "Signed Stroke Drop",
+        family: "Distance-field outline",
+        description: "Eight signed offsets approximate a stroke before a colored drop shadow anchors it.",
+        mechanism: "signed offset stroke",
+        captures: ["stroke width", "drop distance", "stroke color", "drop color"],
+        defaults: { strokeWidth: 2, dropDistance: 6, strokeColor: "#111827", dropColor: "#db2777" },
+        settings: [setting("strokeWidth", "Stroke width", 1, 8, 1, "px"), setting("dropDistance", "Drop distance", 0, 24, 1, "px"), colorSetting("strokeColor", "Stroke color"), colorSetting("dropColor", "Drop color")]
+      },
+      {
+        id: "halftone-fill",
+        label: "Halftone Shadow Fill",
+        family: "Printed dot-screen shadow",
+        description: "A pseudo-element clips a dot texture through the text shape, turning the shadow into a print surface.",
+        mechanism: "screened pseudo-element fill",
+        captures: ["stroke width", "dot pitch", "dot size", "halftone color"],
+        defaults: { strokeWidth: 2, shadowOffset: 8, dotPitch: 6, dotSize: 1, halftoneColor: "#db2777" },
+        settings: [setting("strokeWidth", "Stroke width", 1, 8, 1, "px"), setting("shadowOffset", "Halftone offset", 0, 24, 1, "px"), setting("dotPitch", "Dot pitch", 3, 16, 0.5, "px"), setting("dotSize", "Dot size", 0.5, 4, 0.1, "px"), colorSetting("halftoneColor", "Halftone color")]
+      },
+      {
+        id: "high-separation",
+        label: "High-Separation Chromatic Echo",
+        family: "Poster echo stack",
+        description: "Two hard color echoes offset far from the face to create graphic separation.",
+        mechanism: "discrete chroma echoes",
+        captures: ["echo distance", "echo colors", "hardness"],
+        defaults: { echoDistance: 5, echoA: "#fbbf24", echoB: "#f87171" },
+        settings: [setting("echoDistance", "Echo distance", 1, 24, 1, "px"), colorSetting("echoA", "Echo color A"), colorSetting("echoB", "Echo color B")]
+      },
+      {
+        id: "lateral-aberration",
+        label: "Lateral Chromatic Aberration",
+        family: "Lens-channel split",
+        description: "Opposed red and blue offsets imitate lateral channel separation in an optical lens.",
+        mechanism: "RGB channel displacement",
+        captures: ["channel offset", "opacity", "red channel", "blue channel"],
+        defaults: { channelOffset: 3, channelOpacity: 50, redChannel: "#ef4444", blueChannel: "#3b82f6" },
+        settings: [setting("channelOffset", "Channel offset", 0, 14, 0.5, "px"), setting("channelOpacity", "Channel opacity", 0, 100, 1, "%"), colorSetting("redChannel", "Red channel"), colorSetting("blueChannel", "Blue channel")]
+      },
+      {
+        id: "ambient-cushion",
+        label: "Ambient Occlusion Cushion",
+        family: "Soft contact shadow",
+        description: "A close and broad dark field imply contact pressure under thick glyphs.",
+        mechanism: "layered occlusion blur",
+        captures: ["contact offset", "contact blur", "ambient blur"],
+        defaults: { contactY: 5, contactBlur: 5, ambientBlur: 10, contactOpacity: 30 },
+        settings: [setting("contactY", "Contact offset", 0, 24, 1, "px"), setting("contactBlur", "Contact blur", 0, 24, 1, "px"), setting("ambientBlur", "Ambient blur", 0, 36, 1, "px"), setting("contactOpacity", "Contact opacity", 0, 100, 1, "%")]
+      },
+      {
+        id: "counterphase-edges",
+        label: "Counterphase Chromatic Edges",
+        family: "Opposed edge normals",
+        description: "Cyan and rose edge normals sharpen the silhouette while energizing the form.",
+        mechanism: "counterphase color normals",
+        captures: ["edge offset", "edge colors", "symmetry"],
+        defaults: { edgeOffset: 2, cyanEdge: "#06b6d4", roseEdge: "#f43f5e" },
+        settings: [setting("edgeOffset", "Edge offset", 0, 12, 0.5, "px"), colorSetting("cyanEdge", "Cyan edge"), colorSetting("roseEdge", "Rose edge")]
+      },
+      {
+        id: "spectral-tube",
+        label: "Spectral Gas-Discharge Tube",
+        family: "Flickering multi-band glow",
+        description: "Four glow bands act like excited gas emissions around a neon sign tube.",
+        mechanism: "multi-band emission with temporal flicker",
+        captures: ["band colors", "band radii", "saturation", "flicker interval", "hue drift"],
+        defaults: { coreColor: "#ffff00", band1: "#daa520", band2: "#ff4500", band3: "#0000cd", band4: "#800080", radius1: 10, radius2: 20, radius3: 40, radius4: 80, saturation: 60, flashSaturation: 200, flickerInterval: 1, hueDrift: 20 },
+        settings: [colorSetting("coreColor", "Core emission"), colorSetting("band1", "Band 1"), colorSetting("band2", "Band 2"), colorSetting("band3", "Band 3"), colorSetting("band4", "Band 4"), setting("radius1", "Band 1 radius", 1, 30, 1, "px"), setting("radius2", "Band 2 radius", 4, 50, 1, "px"), setting("radius3", "Band 3 radius", 8, 90, 1, "px"), setting("radius4", "Band 4 radius", 20, 160, 1, "px"), setting("saturation", "Rest saturation", 0, 250, 1, "%"), setting("flashSaturation", "Flash saturation", 0, 300, 1, "%"), setting("flickerInterval", "Flicker interval", 0.2, 5, 0.01, "s"), setting("hueDrift", "Hue drift", -90, 90, 1, "°")]
+      },
+      {
+        id: "long-shadow-ramp",
+        label: "Parallel Projection Color Ramp",
+        family: "Long-shadow gradient",
+        description: "A long projection line gradually blends from a saturated side color into the background.",
+        mechanism: "sampled color interpolation",
+        captures: ["projection length", "direction", "color ramp", "sample stride"],
+        defaults: { length: 96, direction: 45, sampleStride: 2, sideColor: "#ff6138", terminalColor: "#ffea80" },
+        settings: [setting("length", "Projection length", 8, 160, 1, "px"), setting("direction", "Projection direction", 0, 360, 1, "°"), setting("sampleStride", "Sample stride", 1, 8, 1, "px"), colorSetting("sideColor", "Side color"), colorSetting("terminalColor", "Terminal color")]
+      },
+      {
+        id: "paper-flexion",
+        label: "Elastic Paper Flexion Shadow",
+        family: "Bent-paper soft shadow",
+        description: "A large offset, soft cool shadow makes the word feel like flexible paper lifting from the page.",
+        mechanism: "elastic sheet deflection",
+        captures: ["deflection vector", "blur radius", "cool substrate color", "letter compression"],
+        defaults: { deflectX: -15, deflectY: 5, flexBlur: 20, substrateColor: "#ced0d3", letterCompression: -0.05 },
+        settings: [setting("deflectX", "Deflection X", -48, 48, 1, "px"), setting("deflectY", "Deflection Y", -48, 48, 1, "px"), setting("flexBlur", "Flex blur", 0, 48, 1, "px"), colorSetting("substrateColor", "Substrate shadow"), setting("letterCompression", "Letter compression", -0.12, 0.12, 0.01, "em")]
+      }
+    ];
+
+    const EFFECT_BY_ID = new Map(EFFECTS.map(effect => [effect.id, effect]));
+    const EFFECT_OPTIONS = EFFECTS.map(effect => [effect.id, effect.label]);
+
+    const GLOBAL_RANGE_USAGE = Object.freeze({
+      bevel: ["fontSize", "thickness", "depth", "softness", "lightAngle", "intensity"],
+      ridge: ["fontSize", "thickness", "depth", "softness", "lightAngle", "intensity"],
+      extrude: ["fontSize", "thickness", "depth", "softness", "lightAngle", "intensity", "layers"],
+      emboss: ["fontSize", "thickness", "depth", "softness", "lightAngle", "intensity"],
+      letterpress: ["fontSize", "thickness", "depth", "softness", "lightAngle", "intensity"],
+      float: ["fontSize", "thickness", "depth", "softness", "lightAngle", "intensity"],
+      neon: ["fontSize", "thickness", "depth", "lightAngle", "intensity"],
+      "orthographic-terrace": ["fontSize", "thickness", "intensity"],
+      "oblique-relief": ["fontSize", "thickness", "depth", "softness", "lightAngle", "intensity"],
+      "interleaved-stair": ["fontSize", "thickness", "intensity"],
+      "chromatic-registration": ["fontSize", "thickness", "intensity"],
+      "specular-rake": ["fontSize", "thickness", "intensity"],
+      "atmospheric-ramp": ["fontSize", "thickness", "softness", "intensity", "layers"],
+      "thermal-plume": ["fontSize", "thickness"],
+      "perspective-cast": ["fontSize", "thickness", "intensity"],
+      "stroke-drop": ["fontSize", "thickness"],
+      "halftone-fill": ["fontSize", "thickness"],
+      "high-separation": ["fontSize", "thickness"],
+      "lateral-aberration": ["fontSize", "thickness"],
+      "ambient-cushion": ["fontSize", "thickness"],
+      "counterphase-edges": ["fontSize", "thickness"],
+      "spectral-tube": ["fontSize", "thickness"],
+      "long-shadow-ramp": ["fontSize", "thickness"],
+      "paper-flexion": ["fontSize", "thickness"]
+    });
+
+    function visibleGlobalRangeFields(effectId) {
+      return new Set(GLOBAL_RANGE_USAGE[effectId] ?? ["fontSize", "thickness", "intensity"]);
+    }
+
+    const BASE_STATE = Object.freeze({
+      preset: "Ivory Bevel",
+      text: "Shadow Lab",
+      textColor: "#f4efe2",
+      backgroundColor: "#17130e",
+      lockTextColor: false,
+      lockBackgroundColor: false,
+      effect: "bevel",
+      fontSize: 86,
+      fontFamily: "system",
+      thickness: 6,
+      depth: 12,
+      softness: 2.8,
+      lightAngle: 315,
+      intensity: 72,
+      layers: 14
+    });
+
+    const FONT_STACKS = {
+      system: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      impact: "Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif",
+      serif: "Georgia, 'Times New Roman', serif",
+      script: "'Brush Script MT', 'Segoe Script', cursive",
+      mono: "'SFMono-Regular', Consolas, 'Liberation Mono', monospace",
+      display: "'Arial Black', 'Arial Bold', Gadget, sans-serif"
+    };
+
+    function createDefaultParams() {
+      return Object.fromEntries(EFFECTS.map(effect => [effect.id, structuredClone(effect.defaults ?? {})]));
+    }
+
+    function createDefaultState() {
+      return { ...structuredClone(BASE_STATE), params: createDefaultParams() };
+    }
+
+    const PRESETS = [
+      { name: "Ivory Bevel", description: "Warm ceramic face, hard upper highlight, soft lower cast.", patch: { textColor: "#f4efe2", backgroundColor: "#17130e", effect: "bevel", fontFamily: "display", thickness: 6, depth: 12, softness: 2.8, lightAngle: 315, intensity: 72, layers: 14, params: { bevel: { edgeWidth: 2.2, highlightGain: 78, castOpacity: 54 } } } },
+      { name: "Paytone Incised Relief", description: "Cream face, warm material falloff, hard top specular ridge.", patch: { textColor: "#f1ebe5", backgroundColor: "#ece5da", effect: "bevel", fontFamily: "display", fontSize: 86, thickness: 5, depth: 14, softness: 8.9, lightAngle: 270, intensity: 76, layers: 10, params: { bevel: { edgeWidth: 2, highlightGain: 90, castOpacity: 62 } } } },
+      { name: "Lambertian Terrace", description: "Stacked downward samples model a classic poster extrusion.", patch: { textColor: "#ffffff", backgroundColor: "#0e8dbc", effect: "orthographic-terrace", fontFamily: "display", fontSize: 86, thickness: 7, depth: 22, softness: 4.8, lightAngle: 270, intensity: 82, layers: 20, params: { "orthographic-terrace": { terraceSteps: 6, dropSpacing: 1, ambientFalloff: 84 } } } },
+      { name: "Oblique Relief Slab", description: "Two hard offset planes create a dimensional editorial slab.", patch: { textColor: "#e0eff2", backgroundColor: "#3a50d9", effect: "oblique-relief", fontFamily: "serif", fontSize: 96, thickness: 8, depth: 18, softness: 0, lightAngle: 338, intensity: 84, layers: 8, params: { "oblique-relief": { nearX: -4, nearY: 3, farX: -14, farY: 7, farDarkness: 90 } } } },
+      { name: "Interleaved Orthographic Stair", description: "Alternating samples form a precise stepped side wall.", patch: { textColor: "#202c2d", backgroundColor: "#ffffff", effect: "interleaved-stair", fontFamily: "display", fontSize: 82, thickness: 7, depth: 8, softness: 0, lightAngle: 315, intensity: 72, layers: 8 } },
+      { name: "Chromatic Registration Stair", description: "Printer-like cyan phase offsets turn the sidewall into registration layers.", patch: { textColor: "#bc2e1e", backgroundColor: "#edde9c", effect: "chromatic-registration", fontFamily: "display", fontSize: 82, thickness: 8, depth: 8, softness: 1.2, lightAngle: 315, intensity: 80, layers: 8 } },
+      { name: "Atmospheric Depth Ramp", description: "Long diagonal layers darken with distance and finish in ambient occlusion.", patch: { textColor: "#92a5de", backgroundColor: "#c01622", effect: "atmospheric-ramp", fontFamily: "display", fontSize: 82, thickness: 8, depth: 22, softness: 1.3, lightAngle: 225, intensity: 92, layers: 22 } },
+      { name: "Thermal Plume Emission", description: "Animated heated gas glow using layered upward bloom.", patch: { textColor: "#050505", backgroundColor: "#111111", effect: "thermal-plume", fontFamily: "serif", fontSize: 86, thickness: 2, depth: 28, softness: 10, lightAngle: 90, intensity: 92, layers: 7 } },
+      { name: "Planar Perspective Cast", description: "A pseudo-element projects the word onto a receding ground plane.", patch: { textColor: "#ffffff", backgroundColor: "#757575", effect: "perspective-cast", fontFamily: "impact", fontSize: 96, thickness: 4, depth: 24, softness: 1, lightAngle: 270, intensity: 70, layers: 8 } },
+      { name: "Signed Stroke Drop", description: "Eight signed offsets simulate a stroke, then a colored drop anchors it.", patch: { textColor: "#fef3c7", backgroundColor: "#fef3c7", effect: "stroke-drop", fontFamily: "display", fontSize: 86, thickness: 3, depth: 8, softness: 0, lightAngle: 315, intensity: 86, layers: 8 } },
+      { name: "Halftone Shadow Fill", description: "The shadow uses a clipped dot field instead of a flat chroma plane.", patch: { textColor: "#111827", backgroundColor: "#fef3c7", effect: "halftone-fill", fontFamily: "display", fontSize: 86, thickness: 3, depth: 8, softness: 0, lightAngle: 315, intensity: 86, layers: 8 } },
+      { name: "Sodium-Argon Plasma Tube", description: "Yellow core, orange shell, blue/violet far-field halo.", patch: { text: "Glow", textColor: "#ffff00", backgroundColor: "#090000", effect: "spectral-tube", fontFamily: "display", fontSize: 90, thickness: 2, depth: 16, softness: 8, lightAngle: 315, intensity: 94, layers: 8, params: { "spectral-tube": { coreColor: "#ffff00", band1: "#daa520", band2: "#ff4500", band3: "#0000cd", band4: "#800080", radius1: 10, radius2: 20, radius3: 40, radius4: 80, saturation: 60, flashSaturation: 200, flickerInterval: 1, hueDrift: 20 } } } },
+      { name: "Argon Rose Discharge", description: "Pink/magenta gas-discharge sign with warm red interior bloom.", patch: { text: "Rose", textColor: "#ffb6c1", backgroundColor: "#090000", effect: "spectral-tube", fontFamily: "script", fontSize: 90, intensity: 96, params: { "spectral-tube": { coreColor: "#ffb6c1", band1: "#ffc0cb", band2: "#ff4500", band3: "#ff0000", band4: "#ff00ff", radius1: 10, radius2: 20, radius3: 40, radius4: 80, saturation: 60, flashSaturation: 200, flickerInterval: 0.88, hueDrift: 20 } } } },
+      { name: "Mercury-Phosphor Halo", description: "Yellow-to-green tube with blue mercury outer bloom.", patch: { text: "Mercury", textColor: "#ffffe0", backgroundColor: "#090000", effect: "spectral-tube", fontFamily: "display", fontSize: 82, intensity: 94, params: { "spectral-tube": { coreColor: "#ffffe0", band1: "#ffff00", band2: "#00ff00", band3: "#008000", band4: "#0000cd", flickerInterval: 1.1 } } } },
+      { name: "Cyan Arc Tube", description: "Azure core with aqua and blue high-energy discharge bands.", patch: { text: "Arc", textColor: "#f0ffff", backgroundColor: "#090000", effect: "spectral-tube", fontFamily: "script", fontSize: 92, intensity: 96, params: { "spectral-tube": { coreColor: "#f0ffff", band1: "#f0ffff", band2: "#00ffff", band3: "#1e90ff", band4: "#0000ff", radius1: 10, radius2: 20, radius3: 40, radius4: 80, flickerInterval: 0.72, hueDrift: 14 } } } },
+      { name: "Ferric Crimson Tube", description: "Tomato core with iron-red and dark maroon halo layers.", patch: { text: "Crimson", textColor: "#ff6347", backgroundColor: "#090000", effect: "spectral-tube", fontFamily: "script", fontSize: 86, intensity: 93, params: { "spectral-tube": { coreColor: "#ff6347", band1: "#ff4500", band2: "#b22222", band3: "#800000", band4: "#8b0000", flickerInterval: 0.65, hueDrift: 12 } } } },
+      { name: "Green Phosphor Tube", description: "Yellow core, lime shell, green/dark-green phosphor trail.", patch: { text: "Phosphor", textColor: "#ffff00", backgroundColor: "#090000", effect: "spectral-tube", fontFamily: "display", fontSize: 82, intensity: 95, params: { "spectral-tube": { coreColor: "#ffff00", band1: "#ffff00", band2: "#00ff00", band3: "#008000", band4: "#006400", flickerInterval: 1, hueDrift: 18 } } } },
+      { name: "Blackbody Sodium Flare", description: "Light yellow center with gold, orange, and dark-red heat envelope.", patch: { text: "Flare", textColor: "#ffffe0", backgroundColor: "#090000", effect: "spectral-tube", fontFamily: "script", fontSize: 92, intensity: 96, params: { "spectral-tube": { coreColor: "#ffffe0", band1: "#ffff00", band2: "#ffd700", band3: "#ffa500", band4: "#8b0000", flickerInterval: 0.78, hueDrift: 20 } } } },
+      { name: "Parallel Projection Ramp", description: "Long color-interpolated projection like a professional poster shadow.", patch: { textColor: "#ffffd9", backgroundColor: "#ffea80", effect: "long-shadow-ramp", fontFamily: "display", fontSize: 86, thickness: 8, depth: 48, softness: 0, lightAngle: 315, intensity: 96, layers: 36, params: { "long-shadow-ramp": { length: 120, direction: 45, sampleStride: 2, sideColor: "#ff6138", terminalColor: "#ffea80" } } } },
+      { name: "Elastic Paper Flexion", description: "Bent-paper style soft shadow with cool substrate coloration.", patch: { textColor: "#ffffff", backgroundColor: "#f8fafc", effect: "paper-flexion", fontFamily: "impact", fontSize: 108, thickness: 6, depth: 18, softness: 18, lightAngle: 315, intensity: 82, layers: 4, params: { "paper-flexion": { deflectX: -15, deflectY: 5, flexBlur: 20, substrateColor: "#ced0d3", letterCompression: -0.05 } } } },
+      { name: "Lateral Lens Split", description: "Red and blue channels split laterally like a cheap lens artifact.", patch: { textColor: "#3d3846", backgroundColor: "#f8fafc", effect: "lateral-aberration", fontFamily: "display", fontSize: 82, thickness: 7, depth: 6, softness: 0, lightAngle: 0, intensity: 74, layers: 2 } },
+      { name: "Ambient Cushion", description: "Soft contact shadow under thick display typography.", patch: { textColor: "#3d3846", backgroundColor: "#f8fafc", effect: "ambient-cushion", fontFamily: "display", fontSize: 82, thickness: 7, depth: 10, softness: 6, lightAngle: 270, intensity: 72, layers: 2 } }
+    ];
+
+    const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+    const round = (value, precision = 2) => Number(value.toFixed(precision));
+    const toDeg = radians => radians * 180 / Math.PI;
+
+    function normalizeHex(value, fallback = "#ffffff") {
+      const input = String(value ?? "").trim();
+      const raw = input.startsWith("#") ? input.slice(1) : input;
+      if (/^[0-9a-f]{3}$/i.test(raw)) return `#${raw.split("").map(char => char + char).join("")}`.toLowerCase();
+      if (/^[0-9a-f]{6}$/i.test(raw)) return `#${raw}`.toLowerCase();
+      return fallback;
+    }
+
+    function hexToRgb(hex) {
+      const normalized = normalizeHex(hex);
+      return {
+        r: parseInt(normalized.slice(1, 3), 16),
+        g: parseInt(normalized.slice(3, 5), 16),
+        b: parseInt(normalized.slice(5, 7), 16)
+      };
+    }
+
+    function rgbToHex({ r, g, b }) {
+      const part = value => clamp(Math.round(value), 0, 255).toString(16).padStart(2, "0");
+      return `#${part(r)}${part(g)}${part(b)}`;
+    }
+
+    function mixHex(a, b, amount = 0.5) {
+      const x = hexToRgb(a);
+      const y = hexToRgb(b);
+      const t = clamp(amount, 0, 1);
+      return rgbToHex({
+        r: x.r + (y.r - x.r) * t,
+        g: x.g + (y.g - x.g) * t,
+        b: x.b + (y.b - x.b) * t
+      });
+    }
+
+    function rgba(hex, alpha = 1) {
+      const { r, g, b } = hexToRgb(hex);
+      return `rgba(${r}, ${g}, ${b}, ${round(clamp(alpha, 0, 1), 3)})`;
+    }
+
+    function hslToHex(h, s, l) {
+      h = ((h % 360) + 360) % 360;
+      s = clamp(s, 0, 100) / 100;
+      l = clamp(l, 0, 100) / 100;
+      const c = (1 - Math.abs(2 * l - 1)) * s;
+      const x = c * (1 - Math.abs((h / 60) % 2 - 1));
+      const m = l - c / 2;
+      const [r1, g1, b1] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+      return rgbToHex({ r: (r1 + m) * 255, g: (g1 + m) * 255, b: (b1 + m) * 255 });
+    }
+
+    function luminance(hex) {
+      const linearChannel = value => {
+        const channel = value / 255;
+        return channel <= 0.03928 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
+      };
+      const { r, g, b } = hexToRgb(hex);
+      return 0.2126 * linearChannel(r) + 0.7152 * linearChannel(g) + 0.0722 * linearChannel(b);
+    }
+
+    function contrastRatio(a, b) {
+      const l1 = luminance(a);
+      const l2 = luminance(b);
+      const light = Math.max(l1, l2);
+      const dark = Math.min(l1, l2);
+      return (light + 0.05) / (dark + 0.05);
+    }
+
+    function lightVector(angle) {
+      const radians = Number(angle) * Math.PI / 180;
+      return { x: Math.cos(radians), y: Math.sin(radians), angle: ((Number(angle) % 360) + 360) % 360 };
+    }
+
+    function shadowEntry(x, y, blur, color) {
+      return `${round(x)}px ${round(y)}px ${round(Math.max(0, blur))}px ${color}`;
+    }
+
+    function param(state, key, fallback) {
+      const effect = EFFECT_BY_ID.get(state.effect) ?? EFFECTS[0];
+      const value = state.params?.[effect.id]?.[key];
+      return value ?? effect.defaults?.[key] ?? fallback;
+    }
+
+    function addInkThickness(shadows, state, alphaScale = 0.16) {
+      const radius = clamp(Math.round(state.thickness / 3), 0, 4);
+      const alpha = clamp(state.intensity / 100 * alphaScale, 0.02, 0.22);
+      const color = rgba(state.textColor, alpha);
+      const directions = [[1,0],[-1,0],[0,1],[0,-1],[0.7,0.7],[-0.7,0.7],[0.7,-0.7],[-0.7,-0.7]];
+      for (let r = 1; r <= radius; r++) for (const [dx, dy] of directions) shadows.push(shadowEntry(dx * r, dy * r, 0, color));
+    }
+
+    function buildShadowModel(state) {
+      const effect = EFFECT_BY_ID.get(state.effect) ?? EFFECTS[0];
+      const spectralCore = effect.id === "spectral-tube"
+        ? (state.params?.[effect.id]?.coreColor ?? effect.defaults?.coreColor ?? state.textColor)
+        : state.textColor;
+      state = { ...state, textColor: spectralCore };
+      const vector = lightVector(state.lightAngle);
+      const away = { x: -vector.x, y: -vector.y };
+      const intensity = clamp(state.intensity, 0, 100) / 100;
+      const depth = clamp(state.depth, 0, 48);
+      const softness = clamp(state.softness, 0, 20);
+      const layers = clamp(Math.round(state.layers), 1, 36);
+      const textLum = luminance(state.textColor);
+      const bgLum = luminance(state.backgroundColor);
+      const lightBias = textLum >= bgLum ? 1 : 0.72;
+      const highlight = mixHex(state.textColor, "#ffffff", 0.62 * lightBias);
+      const lowlight = mixHex(state.textColor, "#000000", textLum >= bgLum ? 0.74 : 0.42);
+      const ambient = bgLum >= 0.5 ? "#000000" : mixHex(state.backgroundColor, "#000000", 0.75);
+      const shadows = [];
+      const notes = [];
+      const cssVars = {};
+      let extraCss = "";
+      const previewClass = `effect-${effect.id}`;
+      const technicalEffects = new Set(["orthographic-terrace", "oblique-relief", "interleaved-stair", "chromatic-registration", "specular-rake", "atmospheric-ramp", "thermal-plume", "perspective-cast", "stroke-drop", "halftone-fill", "high-separation", "lateral-aberration", "ambient-cushion", "counterphase-edges", "spectral-tube", "long-shadow-ramp", "paper-flexion"]);
+      if (!technicalEffects.has(effect.id)) addInkThickness(shadows, state);
+
+      if (effect.id === "bevel") {
+        const edge = param(state, "edgeWidth", state.thickness / 3);
+        const highlightGain = param(state, "highlightGain", 78) / 100;
+        const castOpacity = param(state, "castOpacity", 54) / 100;
+        shadows.push(shadowEntry(vector.x * edge, vector.y * edge, 0, rgba(highlight, highlightGain * intensity)));
+        shadows.push(shadowEntry(away.x * edge, away.y * edge, 0, rgba(lowlight, 0.72 * intensity)));
+        shadows.push(shadowEntry(away.x * depth, away.y * depth, softness, rgba(ambient, castOpacity * intensity)));
+        notes.push("Bilateral bevel: edge width controls the surface normal cue, highlight gain controls specular response, and cast opacity controls separation from the ground.");
+      }
+
+      if (effect.id === "ridge") {
+        const ridgeCount = clamp(Math.round(param(state, "ridgeCount", state.thickness)), 2, 16);
+        const spacing = param(state, "ridgeSpacing", 1);
+        const contrast = param(state, "phaseContrast", 58) / 100;
+        for (let i = 1; i <= ridgeCount; i++) {
+          const phase = i % 2 === 0;
+          const color = phase ? rgba(highlight, contrast * intensity) : rgba(lowlight, contrast * intensity);
+          const sign = phase ? 1 : -1;
+          shadows.push(shadowEntry(vector.x * i * spacing * sign, vector.y * i * spacing * sign, i <= 2 ? 0 : 0.35, color));
+        }
+        shadows.push(shadowEntry(away.x * depth, away.y * depth, softness * 1.25, rgba(ambient, 0.42 * intensity)));
+        notes.push("Double ridge interference: ridge bands, spacing, and phase contrast define whether the edge reads as machined, carved, or noisy.");
+      }
+
+      if (effect.id === "extrude") {
+        const taper = param(state, "taper", 55) / 100;
+        const terminal = param(state, "terminalOcclusion", 36) / 100;
+        const sideBlur = param(state, "sideBlur", 22) / 100;
+        shadows.push(shadowEntry(vector.x * 1.2, vector.y * 1.2, 0, rgba(highlight, 0.6 * intensity)));
+        for (let i = 1; i <= layers; i++) {
+          const t = i / layers;
+          const x = away.x * depth * t;
+          const y = away.y * depth * t;
+          const color = mixHex(lowlight, ambient, t * taper);
+          shadows.push(shadowEntry(x, y, softness * sideBlur * t, rgba(color, (0.72 - t * 0.22) * intensity)));
+        }
+        shadows.push(shadowEntry(away.x * depth * 1.16, away.y * depth * 1.16, softness * 1.2, rgba(ambient, terminal * intensity)));
+        notes.push("Sampled vector extrusion: sample count, sidewall taper, and terminal occlusion are the parameters that make the projected volume legible.");
+      }
+
+      if (effect.id === "emboss") {
+        const edge = param(state, "edgeWidth", state.thickness / 2.2);
+        const lift = param(state, "fieldLift", 45) / 100;
+        const relief = param(state, "reliefOpacity", 78) / 100;
+        shadows.push(shadowEntry(vector.x * edge, vector.y * edge, 0, rgba(highlight, relief * intensity)));
+        shadows.push(shadowEntry(away.x * edge, away.y * edge, 0, rgba(lowlight, relief * intensity)));
+        shadows.push(shadowEntry(away.x * depth * lift, away.y * depth * lift, softness * 0.8, rgba(ambient, 0.32 * intensity)));
+        notes.push("Raised emboss field: opposed micro-normals and field lift control the stamped-material illusion.");
+      }
+
+      if (effect.id === "letterpress") {
+        const edge = param(state, "insetEdge", state.thickness / 2.5);
+        const darkness = param(state, "innerDarkness", 88) / 100;
+        const bounce = param(state, "paperBounce", 62) / 100;
+        shadows.push(shadowEntry(away.x * edge, away.y * edge, 0, rgba(highlight, bounce * intensity)));
+        shadows.push(shadowEntry(vector.x * edge, vector.y * edge, 0, rgba(lowlight, darkness * intensity)));
+        shadows.push(shadowEntry(vector.x * depth * 0.22, vector.y * depth * 0.22, softness * 0.7, rgba("#000000", 0.36 * intensity)));
+        notes.push("Inset letterpress inversion: inner darkness and paper bounce determine whether the glyph reads as depressed rather than raised.");
+      }
+
+      if (effect.id === "float") {
+        const elevation = param(state, "elevation", 65) / 100;
+        const contactSpread = param(state, "contactSpread", 85) / 100;
+        const ambientSpread = param(state, "ambientSpread", 215) / 100;
+        shadows.push(shadowEntry(vector.x * 0.8, vector.y * 0.8, 0, rgba(highlight, 0.34 * intensity)));
+        shadows.push(shadowEntry(away.x * depth * 0.35 * elevation, away.y * depth * 0.35 * elevation, softness * contactSpread, rgba(ambient, 0.34 * intensity)));
+        shadows.push(shadowEntry(away.x * depth * elevation, away.y * depth * elevation, softness * ambientSpread, rgba(ambient, 0.42 * intensity)));
+        notes.push("Diffuse elevation: elevation, contact spread, and ambient spread separate hovering type from carved type.");
+      }
+
+      if (effect.id === "neon") {
+        const glow = mixHex(state.textColor, "#ffffff", 0.36);
+        const core = param(state, "coreRadius", 1.2);
+        const halo = param(state, "haloRadius", 7.2);
+        const bandCount = clamp(Math.round(param(state, "bandCount", 5)), 2, 9);
+        const whiteCore = param(state, "whiteCore", 52) / 100;
+        shadows.push(shadowEntry(0, 0, core, rgba("#ffffff", whiteCore * intensity)));
+        for (let i = 1; i <= bandCount; i++) {
+          const t = i / bandCount;
+          shadows.push(shadowEntry(0, 0, halo * (i + 0.6), rgba(glow, (0.56 - t * 0.22) * intensity)));
+        }
+        shadows.push(shadowEntry(away.x * depth * 0.28, away.y * depth * 0.28, halo * 1.65, rgba(state.textColor, 0.18 * intensity)));
+        notes.push("Volumetric glow field: core radius, halo radius, band count, and white-core strength control the readable emission volume.");
+      }
+
+      if (effect.id === "orthographic-terrace") {
+        const steps = clamp(Math.round(param(state, "terraceSteps", 6)), 2, 14);
+        const spacing = param(state, "dropSpacing", 1);
+        const falloff = param(state, "ambientFalloff", 82) / 100;
+        const materialTop = mixHex("#ffffff", state.textColor, 0.22);
+        const materialSide = mixHex("#cfcfcf", state.textColor, 0.18);
+        for (let i = 1; i <= steps; i++) {
+          const side = mixHex(materialTop, materialSide, i / (steps + 2));
+          shadows.push(shadowEntry(0, i * spacing, 0, rgba(side, (0.92 - i * 0.045) * intensity)));
+        }
+        shadows.push(shadowEntry(0, steps * spacing + 1, 1, rgba("#000000", 0.1 * intensity)));
+        shadows.push(shadowEntry(0, 0, 5, rgba("#000000", 0.1 * intensity)));
+        shadows.push(shadowEntry(0, 3, 5, rgba("#000000", 0.2 * falloff * intensity)));
+        shadows.push(shadowEntry(0, 10, 10, rgba("#000000", 0.2 * falloff * intensity)));
+        shadows.push(shadowEntry(0, 20, 20, rgba("#000000", 0.15 * falloff * intensity)));
+        notes.push("Lambertian terrace extrusion: step count and spacing define the sidewall; ambient falloff defines the ground separation.");
+      }
+
+      if (effect.id === "oblique-relief") {
+        const nearX = param(state, "nearX", -4), nearY = param(state, "nearY", 3);
+        const farX = param(state, "farX", -14), farY = param(state, "farY", 7);
+        const farDarkness = param(state, "farDarkness", 82) / 100;
+        shadows.push(shadowEntry(nearX, nearY, 0, state.backgroundColor));
+        shadows.push(shadowEntry(farX, farY, 0, mixHex(state.backgroundColor, "#000000", farDarkness)));
+        shadows.push(shadowEntry(away.x * depth, away.y * depth, softness * 0.35, rgba(ambient, 0.28 * intensity)));
+        notes.push("Oblique offset relief: near plane, far plane, and far darkness are the full geometry of the slab illusion.");
+      }
+
+      if (effect.id === "interleaved-stair") {
+        const steps = clamp(Math.round(param(state, "stairSteps", 8)), 2, 16);
+        const spacing = param(state, "stairSpacing", 1);
+        const brightness = param(state, "phaseBrightness", 95) / 100;
+        const phaseA = mixHex(lowlight, "#808d93", 0.56);
+        const phaseB = mixHex(highlight, "#cdd2d5", 0.56);
+        for (let i = 0; i < steps; i++) {
+          shadows.push(shadowEntry(-i * spacing, (i + 1) * spacing, 0, rgba(phaseA, brightness * intensity)));
+          shadows.push(shadowEntry(-(i + 1) * spacing, i * spacing, 0, rgba(phaseB, brightness * intensity)));
+        }
+        notes.push("Interleaved orthographic stair: step count and spacing define the stair geometry; phase brightness defines the material edge.");
+      }
+
+      if (effect.id === "chromatic-registration") {
+        const steps = clamp(Math.round(param(state, "stairSteps", 8)), 2, 16);
+        const offset = param(state, "phaseOffset", 1);
+        const opacity = param(state, "inkSpread", 96) / 100;
+        const inkA = param(state, "inkA", "#378ab4");
+        const inkB = param(state, "inkB", "#5dabcd");
+        for (let i = 0; i < steps; i++) {
+          shadows.push(shadowEntry(i * offset, (i + 1) * offset, Math.max(0, Math.round(i / 3) - 1), rgba(inkA, opacity * intensity)));
+          shadows.push(shadowEntry((i + 1) * offset, i * offset, Math.max(0, Math.round(i / 3) - 1), rgba(inkB, opacity * intensity)));
+        }
+        notes.push("Chromatic registration stair: two ink colors, phase offset, opacity, and step count capture the print-registration artifact.");
+      }
+
+      if (effect.id === "specular-rake") {
+        const count = clamp(Math.round(param(state, "glintCount", 8)), 2, 16);
+        const spacing = param(state, "glintSpacing", 1);
+        const blur = param(state, "glintBlur", 1);
+        const glintA = mixHex(highlight, "#cccccc", 0.62);
+        const glintB = mixHex("#eeeeee", state.textColor, 0.18);
+        for (let i = 1; i <= count; i++) {
+          shadows.push(shadowEntry(i * spacing, (i - 1) * spacing, blur, rgba(glintA, (0.55 - i * 0.018) * intensity)));
+          shadows.push(shadowEntry((i - 1) * spacing, i * spacing, blur, rgba(glintB, (0.6 - i * 0.018) * intensity)));
+        }
+        notes.push("Specular rake stack: glint count, spacing, and blur determine whether the surface reads as glossy enamel or noisy beveling.");
+      }
+
+      if (effect.id === "atmospheric-ramp") {
+        const length = param(state, "rampLength", depth || 22);
+        const darkness = param(state, "darkness", 86) / 100;
+        const terminalBlur = param(state, "terminalBlur", 20);
+        const steps = clamp(layers, 8, 36);
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const color = mixHex(state.textColor, "#000000", t * darkness);
+          shadows.push(shadowEntry(length * t, length * t, 0, rgba(color, (1 - t * 0.08) * intensity)));
+        }
+        shadows.push(shadowEntry(length, length, terminalBlur, rgba("#000000", intensity)));
+        shadows.push(shadowEntry(length, length, 1, rgba("#000000", 0.5 * intensity)));
+        shadows.push(shadowEntry(0, 0, Math.max(6, softness * 4), rgba("#000000", 0.2 * intensity)));
+        notes.push("Atmospheric depth ramp: ramp length, darkness curve, and terminal blur capture distance attenuation.");
+      }
+
+      if (effect.id === "thermal-plume") {
+        const height = param(state, "plumeHeight", 90);
+        const turbulence = param(state, "turbulence", 22);
+        const interval = param(state, "burnInterval", 0.82);
+        const s = height / 90;
+        shadows.push(
+          shadowEntry(0, 0, 20 * s, "#fefcc9"),
+          shadowEntry(10, -10 * s, 30 * s, "#feec85"),
+          shadowEntry(-20, -20 * s, 40 * s, "#ffae34"),
+          shadowEntry(20 + turbulence * 0.1, -40 * s, 50 * s, "#ec760c"),
+          shadowEntry(-20 - turbulence * 0.1, -60 * s, 60 * s, "#cd4606"),
+          shadowEntry(0, -80 * s, 70 * s, "#973716"),
+          shadowEntry(10, -90 * s, 80 * s, "#451b0e")
+        );
+        cssVars["--thermal-interval"] = `${interval}s`;
+        extraCss = `\n\n.shadow-lab-text { animation: shadow-lab-thermal-plume ${interval}s ease-in-out infinite alternate; }`;
+        notes.push("Thermal plume emission: plume height, turbulence, and burn interval control the animated hot-gas illusion.");
+      }
+
+      if (effect.id === "perspective-cast") {
+        const tilt = param(state, "tilt", 42);
+        const scale = param(state, "castScale", 0.84);
+        const opacity = param(state, "castOpacity", 72) / 100;
+        const blur = param(state, "castBlur", 0.5);
+        const perspective = param(state, "perspective", 240);
+        shadows.push(shadowEntry(0, 1, 0, rgba(highlight, 0.4 * intensity)));
+        shadows.push(shadowEntry(0, 2, 6, rgba("#000000", 0.18 * intensity)));
+        cssVars["--cast-color"] = rgba("#000000", opacity * intensity);
+        cssVars["--cast-opacity"] = round(opacity * intensity, 3);
+        cssVars["--cast-blur"] = `${blur}px`;
+        cssVars["--cast-tilt"] = `${tilt}deg`;
+        cssVars["--cast-scale"] = scale;
+        cssVars["--cast-perspective"] = `${perspective}px`;
+        extraCss = `\n\n.shadow-lab-text { position: relative; display: inline-block; isolation: isolate; }\n.shadow-lab-text::before { content: attr(data-text); position: absolute; inset: 0; color: ${rgba("#000000", opacity * intensity)}; text-shadow: none; opacity: ${round(opacity * intensity, 3)}; transform-origin: 50% 100%; transform: perspective(${perspective}px) rotateX(${tilt}deg) scale(${scale}) translateY(0.14em); z-index: -1; filter: blur(${blur}px); }`;
+        notes.push("Planar perspective cast: tilt, scale, blur, opacity, and perspective fully parameterize the ground-plane projection.");
+      }
+
+      if (effect.id === "stroke-drop") {
+        const s = clamp(Math.round(param(state, "strokeWidth", 2)), 1, 10);
+        const d = param(state, "dropDistance", 6);
+        const stroke = param(state, "strokeColor", "#111827");
+        const drop = param(state, "dropColor", "#db2777");
+        shadows.push(shadowEntry(-s, 0, 0, stroke), shadowEntry(0, -s, 0, stroke), shadowEntry(s, 0, 0, stroke), shadowEntry(0, s, 0, stroke), shadowEntry(s, s, 0, stroke), shadowEntry(-s, -s, 0, stroke), shadowEntry(-s, s, 0, stroke), shadowEntry(s, -s, 0, stroke), shadowEntry(d, d, 0, drop));
+        notes.push("Signed stroke drop: stroke width, drop distance, stroke color, and drop color are the necessary distance-field parameters.");
+      }
+
+      if (effect.id === "halftone-fill") {
+        const s = clamp(Math.round(param(state, "strokeWidth", 2)), 1, 10);
+        const offset = param(state, "shadowOffset", 8);
+        const pitch = param(state, "dotPitch", 6);
+        const dot = param(state, "dotSize", 1);
+        const color = param(state, "halftoneColor", "#db2777");
+        const stroke = "#111827";
+        shadows.push(shadowEntry(-s, 0, 0, stroke), shadowEntry(0, -s, 0, stroke), shadowEntry(s, 0, 0, stroke), shadowEntry(0, s, 0, stroke), shadowEntry(s, s, 0, stroke), shadowEntry(-s, -s, 0, stroke), shadowEntry(-s, s, 0, stroke), shadowEntry(s, -s, 0, stroke));
+        cssVars["--halftone-color"] = color;
+        cssVars["--halftone-pitch"] = `${pitch}px`;
+        cssVars["--halftone-dot"] = `${dot}px`;
+        cssVars["--halftone-x"] = `${offset}px`;
+        cssVars["--halftone-y"] = `${offset}px`;
+        extraCss = `\n\n.shadow-lab-text { position: relative; display: inline-block; isolation: isolate; }\n.shadow-lab-text::after { content: attr(data-text); position: absolute; inset: 0; color: transparent; -webkit-text-fill-color: transparent; background-color: ${color}; background-image: radial-gradient(circle, rgba(255,255,255,0.86) 0 ${dot}px, transparent ${dot + 0.15}px); background-size: ${pitch}px ${pitch}px; -webkit-background-clip: text; background-clip: text; transform: translate(${offset}px, ${offset}px); z-index: -1; }`;
+        notes.push("Halftone shadow fill: dot pitch, dot size, offset, and halftone color capture the print-screen model.");
+      }
+
+      if (effect.id === "high-separation") {
+        const d = param(state, "echoDistance", 5);
+        shadows.push(shadowEntry(d, d, 0, param(state, "echoA", "#fbbf24")));
+        shadows.push(shadowEntry(d * 2, d * 2, 0, param(state, "echoB", "#f87171")));
+        notes.push("High-separation chromatic echo: echo distance and two hard colors are the core poster-stack parameters.");
+      }
+
+      if (effect.id === "lateral-aberration") {
+        const offset = param(state, "channelOffset", 3);
+        const opacity = param(state, "channelOpacity", 50) / 100;
+        shadows.push(shadowEntry(offset, 0, 0, rgba(param(state, "redChannel", "#ef4444"), opacity)));
+        shadows.push(shadowEntry(-offset, 0, 0, rgba(param(state, "blueChannel", "#3b82f6"), opacity)));
+        notes.push("Lateral chromatic aberration: channel offset, opacity, and channel colors reproduce lens-channel displacement.");
+      }
+
+      if (effect.id === "ambient-cushion") {
+        const y = param(state, "contactY", 5);
+        const contactBlur = param(state, "contactBlur", 5);
+        const ambientBlur = param(state, "ambientBlur", 10);
+        const opacity = param(state, "contactOpacity", 30) / 100;
+        shadows.push(shadowEntry(1, y, contactBlur, rgba("#000000", opacity)));
+        shadows.push(shadowEntry(0, y * 2, ambientBlur, rgba("#000000", Math.max(0.05, opacity / 3))));
+        notes.push("Ambient occlusion cushion: contact offset, contact blur, ambient blur, and opacity define the grounded softness.");
+      }
+
+      if (effect.id === "counterphase-edges") {
+        const offset = param(state, "edgeOffset", 2);
+        shadows.push(shadowEntry(-offset, -offset, 0, param(state, "cyanEdge", "#06b6d4")));
+        shadows.push(shadowEntry(offset, offset, 0, param(state, "roseEdge", "#f43f5e")));
+        notes.push("Counterphase chromatic edges: symmetry, offset, and two opposed colors generate the energized silhouette.");
+      }
+
+      if (effect.id === "spectral-tube") {
+        const core = param(state, "coreColor", state.textColor);
+        const bands = [param(state, "band1", "#daa520"), param(state, "band2", "#ff4500"), param(state, "band3", "#0000cd"), param(state, "band4", "#800080")];
+        const radii = [param(state, "radius1", 10), param(state, "radius2", 20), param(state, "radius3", 40), param(state, "radius4", 80)];
+        const saturation = param(state, "saturation", 60) / 100;
+        const flashSaturation = param(state, "flashSaturation", 200) / 100;
+        const interval = param(state, "flickerInterval", 1);
+        const hueDrift = param(state, "hueDrift", 20);
+        shadows.push(...bands.map((color, index) => shadowEntry(0, 0, radii[index], color)));
+        cssVars["--plasma-saturation"] = saturation;
+        cssVars["--plasma-flash-saturation"] = flashSaturation;
+        cssVars["--plasma-interval"] = `${interval}s`;
+        cssVars["--plasma-hue-drift"] = `${hueDrift}deg`;
+        cssVars["--plasma-flash-color"] = "#ffffff";
+        extraCss = `\n\n.shadow-lab-text { filter: saturate(${saturation}); animation: shadow-lab-plasma-flicker steps(100) ${interval}s infinite alternate; }\n@keyframes shadow-lab-plasma-flicker { 50% { color: #ffffff; filter: saturate(${flashSaturation}) hue-rotate(${hueDrift}deg); } }`;
+        notes.push("Spectral gas-discharge tube: band colors, band radii, saturation, flicker interval, and hue drift capture the neon-sign physics.");
+      }
+
+      if (effect.id === "long-shadow-ramp") {
+        const length = param(state, "length", 96);
+        const direction = param(state, "direction", 45);
+        const stride = clamp(Math.round(param(state, "sampleStride", 2)), 1, 12);
+        const sideColor = param(state, "sideColor", "#ff6138");
+        const terminalColor = param(state, "terminalColor", state.backgroundColor);
+        const v = lightVector(direction);
+        for (let d = length; d >= 0; d -= stride) {
+          const t = d / Math.max(1, length);
+          const color = mixHex(sideColor, terminalColor, 1 - t);
+          shadows.push(shadowEntry(v.x * d, v.y * d, 0, color));
+        }
+        notes.push("Parallel projection color ramp: projection length, direction, sample stride, and two endpoint colors recreate the long-shadow mixin as inspectable CSS.");
+      }
+
+      if (effect.id === "paper-flexion") {
+        const x = param(state, "deflectX", -15);
+        const y = param(state, "deflectY", 5);
+        const blur = param(state, "flexBlur", 20);
+        const substrate = param(state, "substrateColor", "#ced0d3");
+        const letterCompression = param(state, "letterCompression", -0.05);
+        shadows.push(shadowEntry(x, y, blur, substrate));
+        cssVars["--paper-letter-spacing"] = `${letterCompression}em`;
+        notes.push("Elastic paper flexion: deflection vector, blur, substrate color, and letter compression are the cues that make the shadow feel like bent paper.");
+      }
+
+      if (shadows.length === 0) shadows.push(shadowEntry(1, 1, 2, rgba("#ffffff", 0.6)));
+
+      const cssValue = shadows.join(", ");
+      const fontWeight = clamp(Math.round(420 + state.thickness * 58), 400, 900);
+      const contrast = contrastRatio(state.textColor, state.backgroundColor);
+      const family = FONT_STACKS[state.fontFamily] ?? FONT_STACKS.system;
+      const baseDeclarations = [
+        `color: ${state.textColor};`,
+        `background: ${state.backgroundColor};`,
+        `font-family: ${family};`,
+        `font-size: ${state.fontSize}px;`,
+        `font-weight: ${fontWeight};`,
+        `line-height: 0.95;`,
+        `text-shadow:\n    ${shadows.join(",\n    ")};`
+      ];
+
+      for (const [name, value] of Object.entries(cssVars)) baseDeclarations.push(`${name}: ${value};`);
+      if (["thermal-plume", "spectral-tube"].includes(effect.id)) baseDeclarations.push("will-change: filter, color, text-shadow;");
+      if (["perspective-cast", "halftone-fill"].includes(effect.id)) baseDeclarations.push("position: relative;", "display: inline-block;", "isolation: isolate;");
+      if (effect.id === "paper-flexion") baseDeclarations.push(`letter-spacing: ${param(state, "letterCompression", -0.05)}em;`);
+
+      const cssRule = `.shadow-lab-text {\n  ${baseDeclarations.join("\n  ")}\n}${extraCss}`;
+      const audit = buildAudit(effect);
+
+      return {
+        effect,
+        shadows,
+        cssValue,
+        cssRule,
+        fontWeight,
+        contrast,
+        luminance: { text: textLum, background: bgLum },
+        vector,
+        away,
+        notes,
+        highlight,
+        lowlight,
+        previewClass,
+        cssVars,
+        audit,
+        fontFamily: family
+      };
+    }
+
+    function buildAudit(effect) {
+      const settingKeys = effect.settings.map(item => item.key);
+      const dimensionHits = {
+        geometry: settingKeys.some(key => /width|depth|offset|distance|length|direction|tilt|scale|perspective|step|spacing|deflect|edge|radius/.test(key)),
+        photometry: settingKeys.some(key => /opacity|gain|saturation|darkness|brightness|core|halo|blur|falloff|emission|plume|glow/.test(key)),
+        chroma: settingKeys.some(key => /color|ink|channel|band|edge|terminal|substrate|core/.test(key)),
+        sampling: settingKeys.some(key => /count|steps|stride|band|samples|ridge/.test(key)),
+        temporal: settingKeys.some(key => /interval|flicker|burn|turbulence|hueDrift/.test(key))
+      };
+      const score = Object.values(dimensionHits).filter(Boolean).length;
+      return { dimensionHits, score, parameters: settingKeys };
+    }
+
+    function normalizeField(field, value, previous) {
+      if (field === "textColor" || field === "backgroundColor") return normalizeHex(value, previous[field]);
+      if (field === "fontSize") return clamp(Math.round(Number(value) || previous.fontSize), 28, 180);
+      if (field === "thickness") return clamp(Number(value) || previous.thickness, 1, 10);
+      if (field === "depth") return clamp(Number(value) || previous.depth, 0, 48);
+      if (field === "softness") return clamp(Number(value) || previous.softness, 0, 20);
+      if (field === "lightAngle") return clamp(Number(value) || 0, 0, 360);
+      if (field === "intensity") return clamp(Number(value) || previous.intensity, 0, 100);
+      if (field === "layers") return clamp(Math.round(Number(value) || previous.layers), 1, 36);
+      if (field === "fontFamily") return FONT_STACKS[value] ? value : previous.fontFamily;
+      return value;
+    }
+
+    function normalizeParam(effectId, key, raw, previous) {
+      const effect = EFFECT_BY_ID.get(effectId);
+      const setting = effect?.settings.find(item => item.key === key);
+      const fallback = previous.params?.[effectId]?.[key] ?? effect?.defaults?.[key];
+      if (!setting) return raw;
+      if (setting.type === CONTROL_TYPES.COLOR) return normalizeHex(raw, fallback);
+      return clamp(Number(raw) || Number(fallback) || 0, setting.min, setting.max);
+    }
+
+    function mergeParams(draft, params = {}) {
+      draft.params ??= createDefaultParams();
+      for (const [effectId, values] of Object.entries(params)) {
+        draft.params[effectId] = { ...(draft.params[effectId] ?? {}), ...values };
+      }
+    }
+
+    function applyPatch(draft, patch) {
+      const { params, ...fields } = patch;
+      Object.assign(draft, fields);
+      if (params) mergeParams(draft, params);
+    }
+
+    function randomEffectParams(effect) {
+      const result = {};
+      for (const item of effect.settings) {
+        if (item.type === CONTROL_TYPES.COLOR) {
+          result[item.key] = hslToHex(Math.random() * 360, 55 + Math.random() * 35, 42 + Math.random() * 28);
+        } else {
+          const span = item.max - item.min;
+          const raw = item.min + Math.random() * span;
+          result[item.key] = item.step >= 1 ? Math.round(raw / item.step) * item.step : round(raw, 2);
+        }
+      }
+      return result;
+    }
+
+    function randomStatePatch(previous = {}) {
+      const hue = Math.floor(Math.random() * 360);
+      const bgDark = Math.random() > 0.28;
+      const backgroundColor = hslToHex(hue + Math.random() * 24 - 12, 38 + Math.random() * 34, bgDark ? 8 + Math.random() * 18 : 72 + Math.random() * 14);
+      const textColor = hslToHex(hue + 150 + Math.random() * 80, 48 + Math.random() * 34, bgDark ? 74 + Math.random() * 18 : 12 + Math.random() * 18);
+      const effect = EFFECTS[Math.floor(Math.random() * EFFECTS.length)];
+      const patch = {
+        preset: "Randomized",
+        textColor,
+        backgroundColor,
+        effect: effect.id,
+        fontFamily: ["system", "impact", "serif", "script", "display"][Math.floor(Math.random() * 5)],
+        thickness: Math.floor(1 + Math.random() * 10),
+        depth: Math.floor(2 + Math.random() * 35),
+        softness: round(Math.random() * 10, 1),
+        lightAngle: Math.floor(Math.random() * 360),
+        intensity: Math.floor(38 + Math.random() * 58),
+        layers: Math.floor(6 + Math.random() * 24),
+        params: { [effect.id]: randomEffectParams(effect) }
+      };
+      if (previous.lockTextColor) delete patch.textColor;
+      if (previous.lockBackgroundColor) delete patch.backgroundColor;
+      return patch;
+    }
+
+    /* -------------------------------------------------------------------------
+       Shared context and base application element
+       ------------------------------------------------------------------------- */
+    class ApplicationContext extends ReactiveHTMLElement {
+      constructor() {
+        super();
+        this.state = this.signal("state", createDefaultState(), { equals: () => false });
+      }
+
+      mount() { window.ShadowLab = this; }
+
+      commit(mutator) {
+        const draft = structuredClone(this.state.value);
+        mutator(draft);
+        this.state.value = draft;
+      }
+    }
+
+    customElements.define("application-context", ApplicationContext);
+
+    class AppElement extends ReactiveHTMLElement {
+      get context() { return this.closest("application-context"); }
+      get state() { return this.context.state.value; }
+      commit(mutator) { this.context.commit(mutator); }
+      watchState(fn) { return this.subscribe(this.context.state, fn); }
+    }
+
+    /* -------------------------------------------------------------------------
+       Layout components
+       ------------------------------------------------------------------------- */
+    class AppNavbar extends AppElement {
+      static observedAttributes = ["brand", "icon"];
+      constructor() { super(); this.signal("brand", "Application"); this.signal("icon", "bi-app"); }
+      mount() {
+        const children = [...this.childNodes];
+        this.innerHTML = `
+          <nav class="navbar navbar-expand-lg sticky-top border-bottom border-secondary-subtle navbar-blur">
+            <div class="container-xl py-2">
+              <a class="navbar-brand d-flex align-items-center gap-2" href="#">
+                <i class="brand-icon bi text-app-accent"></i>
+                <span class="brand-text fw-semibold"></span>
+              </a>
+              <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#shadowLabNavbar" aria-controls="shadowLabNavbar" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+              </button>
+              <div class="collapse navbar-collapse" id="shadowLabNavbar">
+                <div class="navbar-nav ms-auto nav-slot"></div>
+              </div>
+            </div>
+          </nav>`;
+        this.querySelector(".nav-slot").append(...children);
+        this.concern.bindText("brand", this.querySelector(".brand-text"));
+        this.subscribe("icon", icon => { this.querySelector(".brand-icon").className = `brand-icon bi ${icon || "bi-app"} text-app-accent`; });
+      }
+    }
+
+    class NavLink extends AppElement {
+      static observedAttributes = ["text", "to"];
+      constructor() { super(); this.signal("text", "Link"); this.signal("to", "#"); }
+      mount() {
+        this.innerHTML = `<a class="nav-link" href="#"></a>`;
+        const anchor = this.querySelector("a");
+        this.concern.bindText("text", anchor);
+        this.concern.bindAttribute("to", anchor, "href", value => value || "#");
+      }
+    }
+
+    class AppShell extends AppElement {
+      mount() { const children = [...this.childNodes]; this.innerHTML = `<main class="pb-4 pb-xl-5"></main>`; this.querySelector("main").append(...children); }
+    }
+
+    class AppContainer extends AppElement {
+      static observedAttributes = ["size"];
+      constructor() { super(); this.signal("size", "xl"); }
+      mount() {
+        const children = [...this.childNodes];
+        this.innerHTML = `<div class="container-xl py-4 py-xl-5"></div>`;
+        this.querySelector("div").append(...children);
+        this.subscribe("size", size => { this.firstElementChild.className = `${size ? `container-${size}` : "container"} py-4 py-xl-5`; });
+      }
+    }
+
+    class AppGrid extends AppElement {
+      static observedAttributes = ["columns"];
+      constructor() { super(); this.signal("columns", "2"); }
+      mount() {
+        const children = [...this.childNodes];
+        this.innerHTML = `<section class="row g-4 mb-4"></section>`;
+        const row = this.querySelector("section");
+        for (const child of children) {
+          if (child.nodeType === Node.TEXT_NODE && !child.textContent.trim()) continue;
+          const col = document.createElement("div");
+          col.className = "app-grid-col";
+          col.append(child);
+          row.append(col);
+        }
+        this.subscribe("columns", value => {
+          const columns = clamp(Number(value) || 2, 1, 4);
+          const colClass = columns === 1 ? "col-12" : columns === 2 ? "col-12 col-xl-6" : columns === 3 ? "col-12 col-md-6 col-xl-4" : "col-12 col-md-6 col-xl-3";
+          for (const col of this.querySelectorAll(".app-grid-col")) col.className = `app-grid-col ${colClass}`;
+        });
+      }
+    }
+
+    class HeroSection extends AppElement {
+      static observedAttributes = ["eyebrow", "title", "text"];
+      constructor() { super(); this.signal("eyebrow", ""); this.signal("title", ""); this.signal("text", ""); }
+      mount() {
+        this.innerHTML = `
+          <section class="hero-panel p-4 p-xl-5 mb-4">
+            <div class="row align-items-center g-4">
+              <div class="col-xl-8">
+                <div class="soft-pill d-inline-flex align-items-center gap-2 mb-3"><i class="bi bi-lightbulb text-app-accent"></i><span class="hero-eyebrow"></span></div>
+                <h1 class="display-5 fw-bold lh-1 mb-3 hero-title"></h1>
+                <p class="lead text-app-muted mb-0 hero-text"></p>
+              </div>
+              <div class="col-xl-4">
+                <div class="metric-card">
+                  <div class="small text-app-muted mb-2">Model philosophy</div>
+                  <div class="fw-semibold">A strong text-shadow model exposes geometry, light, material response, chroma, sampling, and temporal behavior when those dimensions matter.</div>
+                </div>
+              </div>
+            </div>
+          </section>`;
+        this.concern.bindText("eyebrow", this.querySelector(".hero-eyebrow"));
+        this.concern.bindText("title", this.querySelector(".hero-title"));
+        this.concern.bindText("text", this.querySelector(".hero-text"));
+      }
+    }
+
+    class UICard extends AppElement {
+      static observedAttributes = ["title", "subtitle", "icon"];
+      constructor() { super(); this.signal("title", "Card"); this.signal("subtitle", ""); this.signal("icon", "bi-square"); }
+      mount() {
+        const children = [...this.childNodes];
+        this.innerHTML = `
+          <section class="glass-card h-100 mb-3">
+            <header class="card-header bg-transparent border-secondary-subtle px-4 py-3">
+              <div class="d-flex align-items-start justify-content-between gap-3">
+                <div>
+                  <div class="d-flex align-items-center gap-2 fw-semibold"><i class="card-icon bi text-app-accent"></i><span class="card-title-text"></span></div>
+                  <div class="small text-app-muted mt-1 card-subtitle-text"></div>
+                </div>
+              </div>
+            </header>
+            <div class="card-body p-4 card-content"></div>
+          </section>`;
+        this.querySelector(".card-content").append(...children);
+        this.concern.bindText("title", this.querySelector(".card-title-text"));
+        this.concern.bindText("subtitle", this.querySelector(".card-subtitle-text"));
+        this.subscribe("icon", icon => { this.querySelector(".card-icon").className = `card-icon bi ${icon || "bi-square"} text-app-accent`; });
+      }
+    }
+
+    class AppFooter extends AppElement {
+      static observedAttributes = ["text"];
+      constructor() { super(); this.signal("text", ""); }
+      mount() { this.innerHTML = `<footer class="border-top border-secondary-subtle py-4"><div class="container-xl small text-app-muted footer-text"></div></footer>`; this.concern.bindText("text", this.querySelector(".footer-text")); }
+    }
+
+    customElements.define("app-navbar", AppNavbar);
+    customElements.define("nav-link", NavLink);
+    customElements.define("app-shell", AppShell);
+    customElements.define("app-container", AppContainer);
+    customElements.define("app-grid", AppGrid);
+    customElements.define("hero-section", HeroSection);
+    customElements.define("ui-card", UICard);
+    customElements.define("app-footer", AppFooter);
+
+    /* -------------------------------------------------------------------------
+       Feature components
+       ------------------------------------------------------------------------- */
+    class ShadowControls extends AppElement {
+      mount() {
+        this.innerHTML = `
+          <form class="d-grid gap-4">
+            <div>
+              <label class="form-label small text-app-muted" for="shadowText">Preview text</label>
+              <input id="shadowText" class="form-control form-control-lg" data-field="text" type="text" autocomplete="off">
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 pt-2">
+              <button class="btn btn-warning" type="button" data-action="randomize"><i class="bi bi-shuffle me-1"></i> Randomize</button>
+              <button class="btn btn-outline-light" type="button" data-action="randomize-params"><i class="bi bi-dice-5 me-1"></i> Randomize model only</button>
+              <button class="btn btn-outline-light" type="button" data-action="reset"><i class="bi bi-arrow-counterclockwise me-1"></i> Reset</button>
+            </div>
+
+            <div class="control-grid">
+              <div>
+                <label class="mini-label"><span>Text color</span><span class="text-color-value font-monospace"></span></label>
+                <div class="input-group">
+                  <input class="form-control form-control-color" data-field="textColor" type="color" title="Text color">
+                  <input class="form-control font-monospace" data-field="textColor" type="text" spellcheck="false">
+                  <button class="btn btn-outline-light lock-button" type="button" data-lock-field="lockTextColor" aria-label="Lock text color for randomize"><i class="bi bi-unlock"></i></button>
+                </div>
+              </div>
+              <div>
+                <label class="mini-label"><span>Background</span><span class="background-color-value font-monospace"></span></label>
+                <div class="input-group">
+                  <input class="form-control form-control-color" data-field="backgroundColor" type="color" title="Background color">
+                  <input class="form-control font-monospace" data-field="backgroundColor" type="text" spellcheck="false">
+                  <button class="btn btn-outline-light lock-button" type="button" data-lock-field="lockBackgroundColor" aria-label="Lock background color for randomize"><i class="bi bi-unlock"></i></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="control-grid">
+              <div>
+                <label class="mini-label"><span>Effect model</span><span class="effect-value"></span></label>
+                <select class="form-select" data-field="effect">${EFFECT_OPTIONS.map(([value, label]) => `<option value="${value}">${label}</option>`).join("")}</select>
+              </div>
+              <div>
+                <label class="mini-label"><span>Font model</span><span class="font-value"></span></label>
+                <select class="form-select" data-field="fontFamily">
+                  <option value="system">System Sans</option>
+                  <option value="display">Heavy Display</option>
+                  <option value="impact">Impact Condensed</option>
+                  <option value="serif">Editorial Serif</option>
+                  <option value="script">Script Signage</option>
+                  <option value="mono">Monospace Lab</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="control-grid">
+              <range-control field="fontSize" label="Font size" min="28" max="180" step="1" unit="px"></range-control>
+              <range-control field="thickness" label="Text thickness" min="1" max="10" step="1" unit="/10"></range-control>
+              <range-control field="depth" label="3D depth" min="0" max="48" step="1" unit="px"></range-control>
+              <range-control field="softness" label="Diffusion / blur" min="0" max="20" step="0.1" unit="px"></range-control>
+              <range-control field="lightAngle" label="Light angle" min="0" max="360" step="1" unit="°"></range-control>
+              <range-control field="intensity" label="Optical intensity" min="0" max="100" step="1" unit="%"></range-control>
+              <range-control field="layers" label="Depth samples" min="1" max="36" step="1" unit=" layers"></range-control>
+            </div>
+
+            <div class="metric-card">
+              <div class="d-flex align-items-center justify-content-between gap-3 mb-3">
+                <div>
+                  <div class="fw-semibold"><i class="bi bi-toggles2 text-app-accent me-1"></i> Model-specific parameters</div>
+                  <div class="small text-app-muted model-description"></div>
+                </div>
+                <span class="badge text-bg-warning model-family"></span>
+              </div>
+              <div class="model-grid model-parameter-controls"></div>
+            </div>
+
+
+
+            <div class="metric-card small">
+              <div class="d-flex align-items-center justify-content-between gap-3"><span class="text-app-muted">Contrast</span><span class="contrast-value fw-semibold"></span></div>
+              <div class="progress mt-2" role="progressbar" aria-label="Contrast strength"><div class="progress-bar contrast-bar"></div></div>
+            </div>
+          </form>`;
+
+        this.delegate("input", "[data-field]", (event, input) => this.updateField(input));
+        this.delegate("change", "[data-field]", (event, input) => this.updateField(input));
+        this.delegate("input", "[data-param-field]", (event, input) => this.updateParam(input));
+        this.delegate("change", "[data-param-field]", (event, input) => this.updateParam(input));
+        this.delegate("click", "[data-lock-field]", (event, button) => {
+          const field = button.dataset.lockField;
+          this.commit(draft => { draft[field] = !draft[field]; draft.preset = "Custom"; });
+        });
+        this.delegate("click", "[data-action]", (event, button) => {
+          const action = button.dataset.action;
+          if (action === "randomize") this.commit(draft => applyPatch(draft, randomStatePatch(draft)));
+          if (action === "randomize-params") this.commit(draft => { mergeParams(draft, { [draft.effect]: randomEffectParams(EFFECT_BY_ID.get(draft.effect)) }); draft.preset = "Custom"; });
+          if (action === "reset") this.commit(draft => Object.assign(draft, createDefaultState()));
+        });
+        this.watchState(state => this.render(state));
+      }
+
+      updateField(input) {
+        const field = input.dataset.field;
+        const raw = input.value;
+        this.commit(draft => {
+          draft[field] = normalizeField(field, raw, draft);
+          if (field === "effect") draft.params[draft.effect] ??= structuredClone(EFFECT_BY_ID.get(draft.effect)?.defaults ?? {});
+          draft.preset = "Custom";
+        });
+      }
+
+      updateParam(input) {
+        const key = input.dataset.paramField;
+        this.commit(draft => {
+          draft.params[draft.effect] ??= structuredClone(EFFECT_BY_ID.get(draft.effect)?.defaults ?? {});
+          draft.params[draft.effect][key] = normalizeParam(draft.effect, key, input.value, draft);
+          draft.preset = "Custom";
+        });
+      }
+
+      renderParamControl(effect, item, state) {
+        const values = state.params?.[effect.id] ?? effect.defaults;
+        const value = values[item.key] ?? effect.defaults?.[item.key];
+        if (item.type === CONTROL_TYPES.COLOR) {
+          return `
+            <div>
+              <label class="mini-label"><span>${item.label}</span><span class="font-monospace">${value}</span></label>
+              <div class="input-group">
+                <input class="form-control form-control-color" data-param-field="${item.key}" type="color" value="${value}">
+                <input class="form-control font-monospace" data-param-field="${item.key}" type="text" value="${value}" spellcheck="false">
+              </div>
+            </div>`;
+        }
+        return `
+          <div>
+            <label class="mini-label"><span>${item.label}</span><span><span class="fw-semibold text-light">${value}</span><span>${item.unit ?? ""}</span></span></label>
+            <input class="form-range" data-param-field="${item.key}" type="range" min="${item.min}" max="${item.max}" step="${item.step}" value="${value}">
+          </div>`;
+      }
+
+      render(state) {
+        for (const input of this.$$('[data-field]')) {
+          const value = state[input.dataset.field];
+          if (input.value !== String(value)) input.value = value;
+        }
+        const model = buildShadowModel(structuredClone(state));
+        this.querySelector(".text-color-value").textContent = state.lockTextColor ? `${state.textColor} locked` : state.textColor;
+        this.querySelector(".background-color-value").textContent = state.lockBackgroundColor ? `${state.backgroundColor} locked` : state.backgroundColor;
+        for (const button of this.$$('[data-lock-field]')) {
+          const locked = Boolean(state[button.dataset.lockField]);
+          button.classList.toggle("locked", locked);
+          button.setAttribute("aria-pressed", String(locked));
+          button.title = locked ? "Locked: randomize will preserve this color" : "Unlocked: randomize may change this color";
+          button.querySelector("i").className = `bi ${locked ? "bi-lock-fill" : "bi-unlock"}`;
+        }
+        const visibleGlobals = visibleGlobalRangeFields(model.effect.id);
+        for (const control of this.$$("range-control")) {
+          const field = control.getAttribute("field");
+          control.hidden = !visibleGlobals.has(field);
+        }
+        this.querySelector(".effect-value").textContent = model.effect.label;
+        this.querySelector(".font-value").textContent = state.fontFamily;
+        this.querySelector(".model-description").textContent = model.effect.description;
+        this.querySelector(".model-family").textContent = model.effect.family;
+        this.querySelector(".model-parameter-controls").innerHTML = model.effect.settings.map(item => this.renderParamControl(model.effect, item, state)).join("");
+        this.querySelector(".contrast-value").textContent = `${round(model.contrast, 2)}:1`;
+        this.querySelector(".contrast-bar").style.width = `${clamp(model.contrast / 12 * 100, 4, 100)}%`;
+      }
+    }
+
+    class RangeControl extends AppElement {
+      static observedAttributes = ["field", "label", "min", "max", "step", "unit"];
+      constructor() { super(); this.signal("field", "depth"); this.signal("label", "Value"); this.signal("min", "0"); this.signal("max", "100"); this.signal("step", "1"); this.signal("unit", ""); }
+      mount() {
+        this.innerHTML = `<div><label class="mini-label"><span class="label-text"></span><span><span class="value-text fw-semibold text-light"></span><span class="unit-text"></span></span></label><input class="form-range" type="range"></div>`;
+        this.input = this.querySelector("input");
+        this.concern.bindText("label", this.querySelector(".label-text"));
+        this.concern.bindText("unit", this.querySelector(".unit-text"));
+        this.effect(["field", "min", "max", "step"], (field, min, max, step) => { this.input.dataset.field = field; this.input.min = min; this.input.max = max; this.input.step = step; });
+        this.watchState(state => { const field = this.concern.value("field"); const value = state[field]; if (this.input.value !== String(value)) this.input.value = value; this.querySelector(".value-text").textContent = value; });
+      }
+    }
+
+    class ShadowPreview extends AppElement {
+      mount() {
+        this.innerHTML = `
+          <div class="preview-stage mb-3"><div class="preview-text"></div></div>
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 small text-app-muted">
+            <span><i class="bi bi-layers me-1"></i><span class="shadow-count"></span> shadow samples</span>
+            <span><i class="bi bi-type me-1"></i><span class="weight-value"></span> computed weight</span>
+          </div>`;
+        this.watchState(state => this.render(state));
+      }
+      render(state) {
+        const renderState = structuredClone(state);
+        const model = buildShadowModel(renderState);
+        const stage = this.querySelector(".preview-stage");
+        const text = this.querySelector(".preview-text");
+        stage.style.background = renderState.backgroundColor;
+        text.textContent = renderState.text || "Shadow Lab";
+        text.dataset.text = text.textContent;
+        text.className = `preview-text ${model.previewClass || ""}`.trim();
+        text.style.color = renderState.textColor;
+        text.style.fontFamily = model.fontFamily;
+        text.style.fontSize = `${renderState.fontSize}px`;
+        text.style.fontWeight = model.fontWeight;
+        text.style.textShadow = model.cssValue;
+        for (const [name, value] of Object.entries(model.cssVars)) text.style.setProperty(name, value);
+        this.querySelector(".shadow-count").textContent = model.shadows.length;
+        this.querySelector(".weight-value").textContent = model.fontWeight;
+      }
+    }
+
+    class ShadowScience extends AppElement {
+      mount() {
+        this.innerHTML = `
+          <div class="d-flex align-items-center gap-4 mb-4">
+            <div class="vector-compass" aria-label="Light vector compass"><div class="vector-needle"></div></div>
+            <div>
+              <div class="small text-app-muted">Light vector</div>
+              <div class="fs-5 fw-semibold vector-text"></div>
+              <div class="small text-app-muted mt-2">Highlights move toward the light. Cast shadows move in the opposite direction.</div>
+            </div>
+          </div>
+          <div class="row g-3 mb-4 metrics"></div>
+          <div class="metric-card"><div class="fw-semibold mb-2"><i class="bi bi-info-circle me-1 text-app-accent"></i> Model note</div><div class="small text-app-muted model-note"></div></div>`;
+        this.watchState(state => this.render(state));
+      }
+      render(state) {
+        const model = buildShadowModel(structuredClone(state));
+        this.querySelector(".vector-needle").style.transform = `rotate(${model.vector.angle}deg)`;
+        this.querySelector(".vector-text").textContent = `${round(model.vector.angle, 0)}° / shadow ${round(toDeg(Math.atan2(model.away.y, model.away.x)), 0)}°`;
+        const metrics = [["Text luminance", round(model.luminance.text, 3)], ["Background luminance", round(model.luminance.background, 3)], ["Contrast ratio", `${round(model.contrast, 2)}:1`], ["Highlight color", model.highlight], ["Lowlight color", model.lowlight], ["Shadow entries", model.shadows.length]];
+        this.querySelector(".metrics").innerHTML = metrics.map(([label, value]) => `<div class="col-6"><div class="metric-card h-100"><div class="small text-app-muted">${label}</div><div class="fw-semibold font-monospace mt-1">${value}</div></div></div>`).join("");
+        this.querySelector(".model-note").textContent = model.notes.join(" ");
+      }
+    }
+
+    class ModelAudit extends AppElement {
+      mount() {
+        this.innerHTML = `<div class="metric-card mb-3"><div class="small text-app-muted mb-1">Selected mechanism</div><div class="fw-semibold mechanism"></div></div><div class="audit-dimensions row g-3 mb-3"></div><div class="metric-card"><div class="fw-semibold mb-2">Captured parameters</div><div class="d-flex flex-wrap gap-2 parameter-list"></div></div>`;
+        this.watchState(state => this.render(state));
+      }
+      render(state) {
+        const model = buildShadowModel(structuredClone(state));
+        const dimensions = [
+          ["geometry", "Geometry"],
+          ["photometry", "Photometry"],
+          ["chroma", "Chroma"],
+          ["sampling", "Sampling"],
+          ["temporal", "Temporal"]
+        ];
+        this.querySelector(".mechanism").textContent = `${model.effect.label}: ${model.effect.mechanism}. Strength score ${model.audit.score}/5.`;
+        this.querySelector(".audit-dimensions").innerHTML = dimensions.map(([key, label]) => {
+          const hit = model.audit.dimensionHits[key];
+          return `<div class="col-6 col-xl-4"><div class="metric-card h-100"><div class="d-flex align-items-center gap-2"><i class="bi ${hit ? "bi-check-circle-fill text-success" : "bi-dash-circle text-app-muted"}"></i><span>${label}</span></div></div></div>`;
+        }).join("");
+        this.querySelector(".parameter-list").innerHTML = model.effect.settings.map(item => `<span class="parameter-chip"><i class="bi ${item.type === CONTROL_TYPES.COLOR ? "bi-palette" : "bi-sliders"}"></i>${item.label}</span>`).join("");
+      }
+    }
+
+    class CSSOutput extends AppElement {
+      mount() {
+        this.innerHTML = `<pre class="codebox mb-3"><code></code></pre><div class="d-flex flex-wrap align-items-center gap-2"><button class="btn btn-outline-warning" type="button"><i class="bi bi-clipboard me-1"></i> Copy CSS</button><span class="small text-app-muted copy-status"></span></div>`;
+        this.on(this.querySelector("button"), "click", () => this.copyCSS());
+        this.watchState(state => this.render(state));
+      }
+      render(state) { const model = buildShadowModel(structuredClone(state)); this.css = model.cssRule; this.querySelector("code").textContent = this.css; }
+      async copyCSS() {
+        const status = this.querySelector(".copy-status");
+        try { await navigator.clipboard.writeText(this.css); status.textContent = "Copied."; }
+        catch { status.textContent = "Clipboard unavailable; select the code manually."; }
+        this.concern.timeout(() => { status.textContent = ""; }, 1800);
+      }
+    }
+
+    class PresetPanel extends AppElement {
+      mount() {
+        this.innerHTML = `<div class="row g-3">${PRESETS.map(preset => `<div class="col-12 col-md-6 col-xl-4"><button class="preset-button btn btn-outline-light text-start w-100 h-100 p-3" type="button" data-preset="${preset.name}"><span class="d-block fw-semibold">${preset.name}</span><span class="d-block small text-app-muted mt-1">${preset.description}</span></button></div>`).join("")}</div>`;
+        this.delegate("click", "[data-preset]", (event, button) => {
+          const preset = PRESETS.find(item => item.name === button.dataset.preset);
+          if (!preset) return;
+          this.commit(draft => { applyPatch(draft, preset.patch); draft.preset = preset.name; });
+        });
+        this.watchState(state => { for (const button of this.$$('[data-preset]')) button.classList.toggle("active", button.dataset.preset === state.preset); });
+      }
+    }
+
+    customElements.define("shadow-controls", ShadowControls);
+    customElements.define("range-control", RangeControl);
+    customElements.define("shadow-preview", ShadowPreview);
+    customElements.define("shadow-science", ShadowScience);
+    customElements.define("model-audit", ModelAudit);
+    customElements.define("css-output", CSSOutput);
+    customElements.define("preset-panel", PresetPanel);
+  </script>
+</body>
+</html>

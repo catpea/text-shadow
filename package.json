@@ -1,0 +1,31 @@
+{
+  "name": "text-shadow",
+  "version": "1.0.1",
+  "description": "Shadow Laboratory",
+  "main": "index.js",
+  "scripts": {
+    "dev": "http-server -c-1 ./ -o",
+    "save": "git add .; git commit -m 'Updated Release'; npm version patch; npm publish; git push --follow-tags;"
+  },
+  "type": "module",
+  "keywords": [
+    "generator",
+    "patterns",
+    "shadows",
+    "css"
+  ],
+  "author": "catpea (https://github.com/catpea)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/catpea/shadow-lab.git"
+  },
+  "bugs": {
+    "url": "https://github.com/catpea/shadow-lab/issues"
+  },
+  "homepage": "https://catpea.github.io/shadow-lab",
+  "funding": {
+    "type": "github",
+    "url": "https://github.com/sponsors/catpea"
+  }
+}
